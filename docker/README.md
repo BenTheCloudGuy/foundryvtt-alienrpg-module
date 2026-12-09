@@ -40,6 +40,9 @@ To add one, append its package id to `PREMIUM_MODULES` in `provision-content.sh`
 
 ## Notes
 
+- **NAV scene is created automatically.** On the first GM load the module creates a scene named `NAV` (when none
+  exists), uses the Starter Set "Stars of the Middle Heavens" map as its background, builds the SYSTEM actors and
+  plots the known systems. Turn it off with the world setting "Create NAV scene automatically".
 - **Licence and world start by themselves.** `docker/patches/20-activate-licence-and-world.sh` signs the licence and
   accepts the Foundry EULA through the API (the request the AGREE button sends), then launches `alienrpg-cog`, so no
   browser step is needed. Run with `FOUNDRY_ADMIN_KEY` set (it logs in as admin to launch the world). Setting

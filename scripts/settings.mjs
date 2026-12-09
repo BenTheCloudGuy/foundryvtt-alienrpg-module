@@ -3,6 +3,16 @@
  */
 
 export function registerSettings() {
+  // Create + configure the NAV scene on the first GM load when none exists
+  game.settings.register('wy-terminal', 'navAutoSetup', {
+    name: 'Create NAV scene automatically',
+    hint: 'When no scene named NAV exists, create one on the next GM load, use the Starter Set "Stars of the Middle Heavens" map as its background and build the SYSTEM actors. Never changes an existing NAV scene.',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
   // Active ship profile — GM switches between ships
   game.settings.register('wy-terminal', 'activeShip', {
     name: 'Active Ship Profile',

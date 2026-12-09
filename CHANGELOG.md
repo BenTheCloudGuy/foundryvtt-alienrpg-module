@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.22 — 2026-12-09
+
+### NAV scene and star chart are created automatically
+
+- On the first GM load, if no scene named **NAV** exists, the module now creates one, uses the Alien RPG Starter Set **Stars of the Middle Heavens** map as its background (kept in proportion, `contain`), builds the SYSTEM actors and plots the known systems. Previously the NAV view showed "NO NAV SCENE FOUND" until a GM created the scene by hand. Falls back to the generated star chart if the Starter Set module is not installed.
+- New world setting **Create NAV scene automatically** (default on) turns this off. An existing NAV scene is never changed, and only the active GM runs it.
+- **Foundry 14:** CONFIGURE NAV SCENE now sets the background on the scene's default level. The old scene-level `background.*` update is silently ignored on v14, so the chart background was never applied there.
+
 ## v1.2.21 — 2026-12-09
 
 ### Container image: licence and world start automatically

@@ -110,9 +110,12 @@ Hooks.once('ready', () => {
   // GM: resume driving the ship if a NAV course is already in progress.
   if (game.user.isGM) {
     try { terminalApp?._startNavCourseTicker?.(); } catch (e) { /* nav not ready */ }
-    // Auto-plot/refresh SYSTEM tokens on the NAV scene (fit to the map), so the
-    // GM never has to open settings to populate navigation.
-    try { plotNavSystems({ auto: true }); } catch (e) { /* nav scene not ready */ }
+    // First load: create + configure the NAV scene when missing, then plot/refresh
+    // SYSTEM tokens on it (fit to the map), so the GM never has to open settings.
+    (async () => {
+      try { await autoSetupNavScene(); } catch (e) { console.warn('WY-Terminal | NAV auto-setup failed:', e); }
+      try { await plotNavSystems({ auto: true }); } catch (e) { /* nav scene not ready */ }
+    })();
   }
 });
 
@@ -429,27 +432,77 @@ async function setupRadarScene() {
  * the centre = 0,0) and bake the shared green star chart into the scene
  * background so the GM sees the same chart the terminal renders.
  */
-async function setupNavScene() {
+/** Default NAV backdrop: the Alien RPG Starter Set "Stars of the Middle Heavens" map. */
+const NAV_MAP_SRC = 'modules/alienrpg-starterset/maps/stars-of-the-middle-heavens.webp';
+
+function _findNavScene() {
+  const scenes = game.scenes?.contents || [];
+  return scenes.find(s => (s.name || '').toUpperCase() === 'NAV')
+    || scenes.find(s => (s.name || '').toUpperCase() === 'NAVIGATION')
+    || scenes.find(s => /\bNAV\b/.test((s.name || '').toUpperCase()))
+    || null;
+}
+
+/** True when a static file is served (module not installed => false). */
+async function _fileServed(src) {
+  try {
+    const res = await fetch(foundry.utils.getRoute(src), { method: 'HEAD' });
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * First GM load: create the NAV scene when none exists, point it at the Starter
+ * Set star map (or the generated chart if that module is missing), then build the
+ * SYSTEM actors so the auto-plot that follows has something to place.
+ * Only the active GM runs it, an existing NAV scene is never touched, and the
+ * `navAutoSetup` world setting turns it off.
+ */
+async function autoSetupNavScene() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return false;
+  if (!game.settings.get('wy-terminal', 'navAutoSetup')) return false;
+  if (_findNavScene()) return false;
+
+  console.log('WY-Terminal | No NAV scene found; creating and configuring it.');
+  const mapSrc = (await _fileServed(NAV_MAP_SRC)) ? NAV_MAP_SRC : null;
+  await getDocumentClass('Scene').create({
+    name: 'NAV',
+    navigation: false,
+    width: NAV_CHART.sizePx,
+    height: NAV_CHART.sizePx,
+    padding: 0,
+    backgroundColor: '#000400',
+    grid: { type: 1, size: NAV_CHART.gridPx },
+  });
+  await setupNavScene({ silent: true, mapSrc });
+  await buildSystemActorsFromStarDB({ skipConfirm: true });
+  ui.notifications.info('WY-Terminal: NAV scene created and configured, SYSTEM actors built.');
+  return true;
+}
+
+async function setupNavScene({ silent = false, mapSrc = null } = {}) {
   if (!game.user.isGM) {
     ui.notifications.warn('WY-Terminal: Only the GM can configure the NAV scene.');
     return;
   }
-  const scenes = game.scenes?.contents || [];
-  const scene = scenes.find(s => (s.name || '').toUpperCase() === 'NAV')
-    || scenes.find(s => (s.name || '').toUpperCase() === 'NAVIGATION')
-    || scenes.find(s => /\bNAV\b/.test((s.name || '').toUpperCase()));
+  const scene = _findNavScene();
   if (!scene) {
     ui.notifications.error('WY-Terminal: No scene named "NAV" found. Create an empty scene called NAV first.');
     return;
   }
 
-  // Bake the star chart into a PNG and upload it as the scene background (best-effort).
-  let bgPath = null;
+  // Use the supplied map as the background, else bake the star chart into a PNG
+  // and upload it (best-effort).
+  let bgPath = mapSrc || null;
   try {
-    const cvs = document.createElement('canvas');
-    cvs.width = NAV_CHART.sizePx;
-    cvs.height = NAV_CHART.sizePx;
-    const ctx = cvs.getContext('2d');
+    const cvs = mapSrc ? null : document.createElement('canvas');
+    if (cvs) {
+      cvs.width = NAV_CHART.sizePx;
+      cvs.height = NAV_CHART.sizePx;
+    }
+    const ctx = cvs?.getContext('2d');
     if (ctx) {
       drawNavStarChart(ctx);
       const blob = await new Promise((res) => cvs.toBlob(res, 'image/png'));
@@ -476,13 +529,25 @@ async function setupNavScene() {
       'background.offsetX': 0,
       'background.offsetY': 0,
     };
-    if (bgPath) update['background.src'] = bgPath;
+    // Foundry 14 keeps the background on the scene's default level; the old
+    // scene-level `background.*` keys are silently ignored there.
+    const level = scene.initialLevel ?? null;
+    if (bgPath && !level) update['background.src'] = bgPath;
+    // A supplied map is not square: keep its proportions inside the square scene.
+    if (mapSrc && !level) update['background.fit'] = 'contain';
     await scene.update(update);
+    if (bgPath && level) {
+      await scene.updateEmbeddedDocuments('Level', [{
+        _id: level.id,
+        'background.src': bgPath,
+        ...(mapSrc ? { 'textures.fit': 'contain' } : {}),
+      }]);
+    }
     if (canvas?.scene?.id === scene.id) {
       try { await canvas.draw(); } catch (_) { /* non-fatal */ }
     }
-    ui.notifications.info('WY-Terminal: NAV scene configured. SOL is at 0,0 (centre). Drop STATION/SYSTEM/SHIP tokens, or run PLOT KNOWN SYSTEMS.');
-    console.log(`WY-Terminal | NAV scene "${scene.name}" configured (${NAV_CHART.sizePx}px, ${NAV_CHART.gridPx}px grid).`);
+    if (!silent) ui.notifications.info('WY-Terminal: NAV scene configured. SOL is at 0,0 (centre). Drop STATION/SYSTEM/SHIP tokens, or run PLOT KNOWN SYSTEMS.');
+    console.log(`WY-Terminal | NAV scene "${scene.name}" configured (${NAV_CHART.sizePx}px, ${NAV_CHART.gridPx}px grid${mapSrc ? ', star map background' : ''}).`);
   } catch (e) {
     console.error('WY-Terminal | Failed to configure NAV scene:', e);
     ui.notifications.error(`WY-Terminal: Could not configure NAV scene — ${e?.message || e}. Check console.`);
