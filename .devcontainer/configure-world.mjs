@@ -17,8 +17,11 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 
-const DATA_DIR = path.join(process.env.HOME, 'foundrydata');
-const WORLD_DIR = path.join(DATA_DIR, 'Data', 'worlds', 'alienrpg-dev');
+// Defaults match the devcontainer; the container image build overrides them
+// (FOUNDRY_DATA_DIR=/data, WORLD_ID=alienrpg-cog, CORE_VERSION and SYSTEM_VERSION from the install).
+const DATA_DIR = process.env.FOUNDRY_DATA_DIR || path.join(process.env.HOME, 'foundrydata');
+const WORLD_ID = process.env.WORLD_ID || 'alienrpg-dev';
+const WORLD_DIR = path.join(DATA_DIR, 'Data', 'worlds', WORLD_ID);
 const WORLD_DATA = path.join(WORLD_DIR, 'data');
 const MODULE_DIR = path.join(DATA_DIR, 'Data', 'modules', 'wy-terminal');
 const COMPENDIUM_SRC = path.join(MODULE_DIR, 'compendium-src', 'wyt-cog-actors');
@@ -32,9 +35,9 @@ function randomId(length = 16) {
 }
 
 const NOW = Date.now();
-const CORE_VERSION = '13.351';
+const CORE_VERSION = process.env.CORE_VERSION || '13.351';
 const SYSTEM_ID = 'alienrpg';
-const SYSTEM_VERSION = '4.0.0';
+const SYSTEM_VERSION = process.env.SYSTEM_VERSION || '4.0.0';
 
 function makeStats(extra = {}) {
   return {
@@ -51,7 +54,12 @@ function makeStats(extra = {}) {
   };
 }
 
-// ── 1. Enable wy-terminal module ────────────────────────────────────────────
+// ── 1. Enable wy-terminal (plus any ENABLE_MODULES ids, comma separated) ───
+const MODULES_TO_ENABLE = [
+  'wy-terminal',
+  ...(process.env.ENABLE_MODULES || '').split(',').map(s => s.trim()).filter(Boolean),
+];
+
 async function enableModule(settingsDb) {
   let configId = null;
   let existing = {};
@@ -64,12 +72,13 @@ async function enableModule(settingsDb) {
     }
   }
 
-  if (existing['wy-terminal']) {
-    console.log('  ✔  wy-terminal module already enabled');
+  const pending = MODULES_TO_ENABLE.filter(m => !existing[m]);
+  if (!pending.length) {
+    console.log(`  ✔  Modules already enabled: ${MODULES_TO_ENABLE.join(', ')}`);
     return;
   }
 
-  existing['wy-terminal'] = true;
+  for (const m of pending) existing[m] = true;
   const id = configId || randomId();
   const doc = {
     key: 'core.moduleConfiguration',
@@ -79,7 +88,7 @@ async function enableModule(settingsDb) {
     _stats: makeStats(),
   };
   await settingsDb.put(`!settings!${id}`, doc);
-  console.log('  ✔  Enabled wy-terminal module');
+  console.log(`  ✔  Enabled modules: ${pending.join(', ')}`);
 }
 
 // ── 2. Create user accounts ─────────────────────────────────────────────────
@@ -391,7 +400,7 @@ async function main() {
     return;
   }
 
-  console.log('── Configuring alienrpg-dev world ──');
+  console.log(`── Configuring ${WORLD_ID} world ──`);
 
   const settingsDb = new ClassicLevel(path.join(WORLD_DATA, 'settings'), { valueEncoding: 'json' });
   const usersDb = new ClassicLevel(path.join(WORLD_DATA, 'users'), { valueEncoding: 'json' });

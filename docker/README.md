@@ -1,0 +1,46 @@
+# Container image
+
+`docker/Dockerfile` builds FoundryVTT (felddy base) with the Alien RPG system, the `wy-terminal` module, the
+owner's purchased Free League modules and a ready world (`alienrpg-cog`).
+
+The image contains licensed content. Push it only to a private registry. FoundryVTT itself is not in the image:
+supply `FOUNDRY_USERNAME`, `FOUNDRY_PASSWORD` and `FOUNDRY_LICENSE_KEY` (and `FOUNDRY_ADMIN_KEY`) when you run it.
+
+## Build
+
+Run the **Build Alien RPG Foundry image** workflow (`.github/workflows/build-alienrpg-image.yml`). It is dispatch
+only. Start with `dryRun` left on (build and smoke test, no push), then run with `dryRun` off to push
+`registry.mitchell-family.com/foundry/alienrpg-foundry:<module.json version>`. An existing tag is refused unless
+`force` is set, so bump `version` in `module.json` for a new image.
+
+Steps inside the job:
+
+1. `docker/provision-content.sh` starts a throwaway licensed Foundry and installs the system, `wy-terminal` and
+   the modules in `PREMIUM_MODULES` through Foundry's own installer (the purchased modules are protected, so
+   they have no public download URL), creates the world and runs `.devcontainer/configure-world.mjs`.
+2. The result is copied to `.image-content/` (git-ignored, never upload it as an artifact).
+3. `docker build` bakes it into `/opt/alienrpg/content`; `docker/patches/10-stage-alienrpg-content.sh` copies it
+   into `/data` at start without touching an existing world.
+4. A smoke test starts the image and checks `/api/status` reports the world active.
+
+## Owned modules
+
+| Module id | Product |
+| --- | --- |
+| `alienrpg-corerules` | ALIEN RPG Core Rulebook |
+| `alienrpg-starterset` | ALIEN RPG Starter Set |
+| `alienrpg-bbw` | Building Better Worlds Evolved Edition |
+| `alienrpg-hod` | Heart of Darkness |
+| `alienrpg-destroyerofworlds` | Destroyer of Worlds |
+| `alienrpg-cmom` | Colonial Marines Operations Manual Evolved Edition |
+| `alien-evolved-ole` | Operation Leading Edge |
+
+To add one, append its package id to `PREMIUM_MODULES` in `provision-content.sh`; its manifest is
+`https://foundrymodulesbucket.s3.eu-north-1.amazonaws.com/<id>/<id>-latest.json`.
+
+## Notes
+
+- Foundry is pinned to v13 because `wy-terminal` declares maximum core 13. The Alien system and the modules above
+  declare 13 to 14.
+- The workflow runs a Foundry with the same licence key as other instances. A fixed hostname
+  (`alienrpg-image-build`) keeps the licence signature stable between runs.

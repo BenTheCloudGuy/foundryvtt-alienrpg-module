@@ -1,0 +1,145 @@
+# Build the FoundryVTT + Alien RPG container image with the owner's purchased
+# Free League content and push it to the private Harbor registry.
+#
+# Why a licensed Foundry runs in CI: the purchased modules are protected (their
+# manifests carry no download URL), so docker/provision-content.sh installs
+# them through a real licensed Foundry server with the owner's account.
+#
+# The image contains licensed content. Never make the Harbor project public and
+# never upload .image-content/ as an artifact (artifacts of a public repo are
+# downloadable). Trigger is workflow_dispatch only so forks and pull requests
+# can never reach the secrets.
+#
+# Required secrets: FOUNDRY_USERNAME, FOUNDRY_PASSWORD, FOUNDRY_LICENSE_KEY,
+#   HARBOR_USERNAME, HARBOR_PASSWORD (robot account with push on project foundry)
+# Inputs:   dryRun (default true: build and smoke test, no push),
+#           force (overwrite an existing tag)
+# Read-only unless dryRun is false (then it pushes one tag to Harbor).
+name: Build Alien RPG Foundry image
+
+on:
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: Build and smoke test only, do not push
+        type: boolean
+        default: true
+      force:
+        description: Overwrite the tag if it already exists in Harbor
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-alienrpg-image
+  cancel-in-progress: false
+
+env:
+  REGISTRY: registry.mitchell-family.com
+  IMAGE: foundry/alienrpg-foundry
+  FOUNDRY_VERSION: "13"
+  WORLD_ID: alienrpg-cog
+  FOUNDRY_HOSTNAME: alienrpg-image-build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        env:
+          FOUNDRY_USERNAME: ${{ secrets.FOUNDRY_USERNAME }}
+          FOUNDRY_PASSWORD: ${{ secrets.FOUNDRY_PASSWORD }}
+          FOUNDRY_LICENSE_KEY: ${{ secrets.FOUNDRY_LICENSE_KEY }}
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in FOUNDRY_USERNAME FOUNDRY_PASSWORD FOUNDRY_LICENSE_KEY; do
+            [ -n "${!name}" ] || { echo "::error::secret $name is not set"; missing=1; }
+          done
+          if [ "${{ inputs.dryRun }}" != "true" ]; then
+            for name in HARBOR_USERNAME HARBOR_PASSWORD; do
+              [ -n "${!name}" ] || { echo "::error::secret $name is not set"; missing=1; }
+            done
+          fi
+          exit "$missing"
+
+      - name: Resolve image tag
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version module.json)"
+          echo "TAG=${version}" >> "$GITHUB_ENV"
+          echo "Image tag: ${version}"
+
+      - name: Provision licensed content
+        env:
+          FOUNDRY_USERNAME: ${{ secrets.FOUNDRY_USERNAME }}
+          FOUNDRY_PASSWORD: ${{ secrets.FOUNDRY_PASSWORD }}
+          FOUNDRY_LICENSE_KEY: ${{ secrets.FOUNDRY_LICENSE_KEY }}
+        run: bash docker/provision-content.sh
+
+      - name: Build image
+        run: |
+          set -euo pipefail
+          docker build -f docker/Dockerfile \
+            --build-arg "FOUNDRY_VERSION=${FOUNDRY_VERSION}" \
+            -t "${REGISTRY}/${IMAGE}:${TAG}" .
+
+      - name: Smoke test image
+        env:
+          FOUNDRY_USERNAME: ${{ secrets.FOUNDRY_USERNAME }}
+          FOUNDRY_PASSWORD: ${{ secrets.FOUNDRY_PASSWORD }}
+          FOUNDRY_LICENSE_KEY: ${{ secrets.FOUNDRY_LICENSE_KEY }}
+        run: |
+          set -euo pipefail
+          FOUNDRY_ADMIN_KEY="$(openssl rand -hex 16)"
+          echo "::add-mask::${FOUNDRY_ADMIN_KEY}"
+          export FOUNDRY_ADMIN_KEY
+          docker rm -f alienrpg-smoke >/dev/null 2>&1 || true
+          docker run -d --name alienrpg-smoke --hostname "${FOUNDRY_HOSTNAME}" \
+            -p 127.0.0.1:30001:30000 \
+            -e FOUNDRY_USERNAME -e FOUNDRY_PASSWORD -e FOUNDRY_LICENSE_KEY -e FOUNDRY_ADMIN_KEY \
+            "${REGISTRY}/${IMAGE}:${TAG}" >/dev/null
+          ok=0
+          for _ in $(seq 1 90); do
+            status="$(curl -fsS http://127.0.0.1:30001/api/status 2>/dev/null || true)"
+            if [ -n "$status" ] && echo "$status" | jq -e --arg w "$WORLD_ID" '.active == true and .world == $w and .system == "alienrpg"' >/dev/null; then
+              ok=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::world ${WORLD_ID} did not become active"
+            docker logs --tail 60 alienrpg-smoke 2>&1 || true
+            exit 1
+          fi
+          echo "$status" | jq '{active, world, system, systemVersion}'
+          docker exec alienrpg-smoke sh -c 'ls /data/Data/modules'
+
+      - name: Push to Harbor
+        if: ${{ inputs.dryRun != true }}
+        env:
+          HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
+          HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$HARBOR_PASSWORD" | docker login "$REGISTRY" --username "$HARBOR_USERNAME" --password-stdin
+          if docker manifest inspect "${REGISTRY}/${IMAGE}:${TAG}" >/dev/null 2>&1 && [ "${{ inputs.force }}" != "true" ]; then
+            echo "::error::${IMAGE}:${TAG} already exists in Harbor; bump the module version or run with force"
+            exit 1
+          fi
+          docker push "${REGISTRY}/${IMAGE}:${TAG}"
+          docker inspect --format '{{index .RepoDigests 0}}' "${REGISTRY}/${IMAGE}:${TAG}"
+
+      - name: Clean up licensed content
+        if: always()
+        run: |
+          docker rm -f alienrpg-smoke alienrpg-provision >/dev/null 2>&1 || true
+          rm -rf .image-content

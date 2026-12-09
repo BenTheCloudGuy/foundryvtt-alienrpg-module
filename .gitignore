@@ -26,3 +26,10 @@ FoundryVTT-*.zip
 
 # Credentials / secrets
 foundryvtt.ini
+.env
+*.env
+options.json
+
+# Container image build: licensed Free League content provisioned by CI.
+# Never commit; the image built from it belongs only in a private registry.
+.image-content/
