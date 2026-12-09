@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.20 — 2026-12-09
+
+### Container image on Foundry 14
+
+- The container image (`docker/`) now builds on **Foundry v14** instead of v13. The Evolved Edition modules are authored for v14 and several compendiums failed to migrate on v13.
+- `module.json` compatibility is now minimum 13, verified 13, **maximum 14**, so Foundry loads the module on v14 (shown as unverified until it is checked in a v14 browser session).
+
 ## v1.2.19 — 2026-07-18
 
 ### NAVIGATION — engine-governed throttle, restored + live

@@ -45,7 +45,8 @@ To add one, append its package id to `PREMIUM_MODULES` in `provision-content.sh`
   setup API as the workflow smoke test does); after that `FOUNDRY_WORLD` launches `alienrpg-cog` on every start.
 - The generated world creates user accounts with no password (`GameMaster`, `ship-terminal` and the crew), as the
   devcontainer does. Set passwords before exposing a container.
-- Foundry is pinned to v13 because `wy-terminal` declares maximum core 13. The Alien system and the modules above
-  declare 13 to 14.
+- Foundry is v14. The Evolved Edition modules are authored for it: on v13 the Colonial Marines Ops Manual lost
+  274 of its 284 documents to "core version newer than the running version" migration errors. `wy-terminal`
+  declares compatibility 13 to 14 (verified 13), so Foundry shows it as unverified on 14.
 - The workflow runs a Foundry with the same licence key as other instances. A fixed hostname
   (`alienrpg-image-build`) keeps the licence signature stable between runs.

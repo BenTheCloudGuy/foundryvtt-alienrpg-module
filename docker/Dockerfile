@@ -33,10 +33,10 @@
 ###############################################################################
 
 # Global ARG (declared before the FROM) so it can be used in the base image
-# reference below. Pinned to Foundry v13 to match the module/system
-# compatibility range (module.json declares maximum "13"). Override with
-# --build-arg FOUNDRY_VERSION if you need a different major line.
-ARG FOUNDRY_VERSION=13
+# reference below. Foundry v14: the Evolved Edition modules are authored for it
+# (a v13 server cannot migrate their compendium documents) and the cluster runs 14.
+# Override with --build-arg FOUNDRY_VERSION for a different major line.
+ARG FOUNDRY_VERSION=14
 
 FROM felddy/foundryvtt:${FOUNDRY_VERSION}
 

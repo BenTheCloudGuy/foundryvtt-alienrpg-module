@@ -7,7 +7,7 @@
 #          to .image-content/ for `docker build`.
 # Tier:    L1 (local containers only; no remote writes)
 # Env:     FOUNDRY_USERNAME, FOUNDRY_PASSWORD, FOUNDRY_LICENSE_KEY (required);
-#          FOUNDRY_VERSION (default 13), WORLD_ID (default alienrpg-cog),
+#          FOUNDRY_VERSION (default 14), WORLD_ID (default alienrpg-cog),
 #          FOUNDRY_HOSTNAME (default alienrpg-image-build, keep it stable so the
 #          licence signature is reused), PREMIUM_MODULES (space separated ids)
 # Usage:   docker/provision-content.sh   (run from anywhere; needs docker, curl, jq)
@@ -23,7 +23,7 @@ set -euo pipefail
 : "${FOUNDRY_LICENSE_KEY:?FOUNDRY_LICENSE_KEY is required}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-FOUNDRY_VERSION="${FOUNDRY_VERSION:-13}"
+FOUNDRY_VERSION="${FOUNDRY_VERSION:-14}"
 WORLD_ID="${WORLD_ID:-alienrpg-cog}"
 FOUNDRY_HOSTNAME="${FOUNDRY_HOSTNAME:-alienrpg-image-build}"
 PREMIUM_MODULES="${PREMIUM_MODULES:-alienrpg-corerules alienrpg-starterset alienrpg-bbw alienrpg-hod alienrpg-destroyerofworlds alienrpg-cmom alien-evolved-ole}"

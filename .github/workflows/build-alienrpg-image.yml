@@ -39,7 +39,7 @@ concurrency:
 env:
   REGISTRY: registry.mitchell-family.com
   IMAGE: foundry/alienrpg-foundry
-  FOUNDRY_VERSION: "13"
+  FOUNDRY_VERSION: "14"
   WORLD_ID: alienrpg-cog
   FOUNDRY_HOSTNAME: alienrpg-image-build
 
@@ -139,6 +139,13 @@ jobs:
             exit 1
           fi
           echo "$status" | jq '{active, world, system, systemVersion}'
+          sleep 15
+          migration_errors="$(docker logs alienrpg-smoke 2>&1 | grep -cE 'during the migration of|was not fully migrated' || true)"
+          if [ "$migration_errors" != 0 ]; then
+            echo "::error::${migration_errors} compendium migration errors (content newer than this Foundry core?)"
+            docker logs alienrpg-smoke 2>&1 | grep -oE 'Database [^ ]+ was not fully migrated' | sort -u
+            exit 1
+          fi
           docker exec alienrpg-smoke sh -c 'ls /data/Data/modules'
 
       - name: Push to Harbor
