@@ -50,9 +50,10 @@ dump_logs() {
   docker logs "${NAME}" 2>&1 | grep -v 'Installing package - ' | tail -60 || true
 }
 
-# POST a JSON document read from stdin to a Foundry endpoint.
+# POST a JSON document read from stdin to a Foundry endpoint. Foundry 14 rejects
+# a POST with no Sec-Fetch-Site header unless Origin matches the host.
 post() {
-  curl -fsS --max-time 900 -b "${JAR}" -c "${JAR}" -X POST \
+  curl -fsS --max-time 900 -b "${JAR}" -c "${JAR}" -H "Origin: ${URL}" -X POST \
     -H 'Content-Type: application/json' --data @- "${URL}$1"
 }
 

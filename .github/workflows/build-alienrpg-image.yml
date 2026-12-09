@@ -108,7 +108,7 @@ jobs:
             "${REGISTRY}/${IMAGE}:${TAG}" >/dev/null
           url=http://127.0.0.1:30001
           jar="$(mktemp)"
-          post() { curl -fsS --max-time 120 -b "$jar" -c "$jar" -X POST -H 'Content-Type: application/json' --data @- "${url}$1"; }
+          post() { curl -fsS --max-time 120 -b "$jar" -c "$jar" -H "Origin: ${url}" -X POST -H 'Content-Type: application/json' --data @- "${url}$1"; }
           world_active() {
             status="$(curl -fsS "${url}/api/status" 2>/dev/null || true)"
             [ -n "$status" ] && echo "$status" | jq -e --arg w "$WORLD_ID" '.active == true and .world == $w and .system == "alienrpg"' >/dev/null
