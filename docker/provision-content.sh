@@ -134,8 +134,9 @@ in_container mkdir -p /data/Data/modules/wy-terminal
 tar -C "${MODULE_SRC}" -cf - . | docker exec -i "${NAME}" tar -xf - -C /data/Data/modules/wy-terminal
 
 echo "Creating world ${WORLD_ID}"
-jq -nc --arg id "${WORLD_ID}" '{action:"createWorld",id:$id,title:"ALIEN RPG - Chariot of the Gods",system:"alienrpg",background:"",nextSession:null,description:"Weyland-Yutani Ship Terminal with the owned Alien RPG content."}' |
-  post /setup >/dev/null
+world_json="$(jq -nc --arg id "${WORLD_ID}" '{action:"createWorld",id:$id,title:"ALIEN RPG - Chariot of the Gods",system:"alienrpg",background:"",nextSession:null,description:"Weyland-Yutani Ship Terminal with the owned Alien RPG content."}')"
+# Foundry 14 moved createWorld from /setup to /create.
+printf '%s' "${world_json}" | post /create >/dev/null || printf '%s' "${world_json}" | post /setup >/dev/null
 in_container test -d "/data/Data/worlds/${WORLD_ID}/data" || {
   echo "::error::world ${WORLD_ID} was not created" >&2
   dump_logs
