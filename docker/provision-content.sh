@@ -46,8 +46,8 @@ cleanup() {
 trap cleanup EXIT
 
 dump_logs() {
-  echo "--- last container log lines ---"
-  docker logs --tail 40 "${NAME}" 2>&1 || true
+  echo "--- container log (progress lines removed) ---"
+  docker logs "${NAME}" 2>&1 | grep -v 'Installing package - ' | tail -60 || true
 }
 
 # POST a JSON document read from stdin to a Foundry endpoint.
@@ -64,13 +64,18 @@ manifest_version() {
 }
 
 install_package() {
-  local type="$1" id="$2" manifest="$3" dir resp
+  local type="$1" id="$2" manifest="$3" dir resp err
   dir="/data/Data/${type}s/${id}"
   echo "Installing ${type} ${id}"
   resp="$(jq -nc --arg t "${type}" --arg m "${manifest}" \
     '{action:"installPackage",type:$t,manifest:$m}' | post /setup || true)"
   # Print only the error text; a response can carry signed download URLs.
-  printf '%s' "${resp}" | jq -r '.error // empty' 2>/dev/null | cut -c1-300 || true
+  err="$(printf '%s' "${resp}" | jq -r '.error // empty' 2>/dev/null | cut -c1-300 || true)"
+  if [ -n "${err}" ]; then
+    echo "::error::${type} ${id}: ${err}" >&2
+    dump_logs
+    return 1
+  fi
   local i
   for i in $(seq 1 120); do
     if in_container test -f "${dir}/${type}.json"; then
@@ -102,6 +107,13 @@ for i in $(seq 1 90); do
   sleep 5
 done
 echo "Foundry is up"
+
+# felddy writes license.json but never signs it with foundryvtt.com; protected
+# packages are refused until the server has done so (same calls as
+# .devcontainer/setup-foundry.sh).
+echo "Activating licence"
+jq -nc '{action:"enterKey",licenseKey:env.FOUNDRY_LICENSE_KEY}' | post /license >/dev/null || echo "licence enterKey returned an error (may already be active)"
+jq -nc '{action:"signAgreement",agreement:true}' | post /license >/dev/null || true
 
 jq -nc '{action:"adminAuth",adminPassword:env.FOUNDRY_ADMIN_KEY}' | post /auth >/dev/null
 
