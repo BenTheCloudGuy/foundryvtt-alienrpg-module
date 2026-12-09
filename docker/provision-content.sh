@@ -149,7 +149,7 @@ ENABLE_MODULES="$(echo "${PREMIUM_MODULES}" | tr ' ' ',')"
 docker cp "${ROOT}/.devcontainer/configure-world.mjs" "${NAME}:/home/node/resources/app/configure-world.mjs"
 in_container env FOUNDRY_DATA_DIR=/data WORLD_ID="${WORLD_ID}" CORE_VERSION="${CORE_VERSION}" \
   SYSTEM_VERSION="${SYSTEM_VERSION}" ENABLE_MODULES="${ENABLE_MODULES}" \
-  node /home/node/resources/app/configure-world.mjs
+  node /home/node/resources/app/configure-world.mjs | sed '/command code/d'
 
 docker stop "${NAME}" >/dev/null
 
