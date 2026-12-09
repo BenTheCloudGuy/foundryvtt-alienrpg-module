@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.21 — 2026-12-09
+
+### Container image: licence and world start automatically
+
+- The container now signs the Foundry licence, accepts the EULA through the API (`FOUNDRY_ACCEPT_EULA`, default `true`; set `false` to accept in the browser) and launches the `alienrpg-cog` world on start. No browser step is needed; `FOUNDRY_ADMIN_KEY` must be set.
+
 ## v1.2.20 — 2026-12-09
 
 ### Container image on Foundry 14

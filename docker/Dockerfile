@@ -57,9 +57,12 @@ COPY --chown=node:node .image-content/ /opt/alienrpg/content/
 COPY --chown=node:node docker/patches/ /opt/alienrpg/patches/
 
 # Auto-run the patch on every start, and auto-launch the world it creates.
-#   CONTAINER_PATCHES  – directory of start-up scripts sourced by the entrypoint
-#   FOUNDRY_WORLD      – world directory name to launch automatically
-#   FOUNDRY_TELEMETRY  – answer the telemetry prompt so start-up needs no input
+#   CONTAINER_PATCHES    – directory of start-up scripts sourced by the entrypoint
+#   FOUNDRY_WORLD        – world directory name to launch automatically
+#   FOUNDRY_TELEMETRY    – answer the telemetry prompt so start-up needs no input
+#   FOUNDRY_ACCEPT_EULA  – accept the Foundry EULA for the licence owner through the
+#                          API at start-up (set to false to accept in the browser)
 ENV CONTAINER_PATCHES=/opt/alienrpg/patches \
     FOUNDRY_WORLD=alienrpg-cog \
-    FOUNDRY_TELEMETRY=false
+    FOUNDRY_TELEMETRY=false \
+    FOUNDRY_ACCEPT_EULA=true

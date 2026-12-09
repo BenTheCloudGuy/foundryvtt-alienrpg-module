@@ -40,9 +40,11 @@ To add one, append its package id to `PREMIUM_MODULES` in `provision-content.sh`
 
 ## Notes
 
-- **First start needs the licence signed.** On a fresh `/data` volume the world does not auto-launch until the
-  Foundry licence is signed. Open the container in a browser once and accept the licence agreement (or use the
-  setup API as the workflow smoke test does); after that `FOUNDRY_WORLD` launches `alienrpg-cog` on every start.
+- **Licence and world start by themselves.** `docker/patches/20-activate-licence-and-world.sh` signs the licence and
+  accepts the Foundry EULA through the API (the request the AGREE button sends), then launches `alienrpg-cog`, so no
+  browser step is needed. Run with `FOUNDRY_ADMIN_KEY` set (it logs in as admin to launch the world). Setting
+  `FOUNDRY_ACCEPT_EULA=true`, the image default, accepts the Foundry End User License Agreement on behalf of the
+  licence owner who supplied the credentials. Run with `-e FOUNDRY_ACCEPT_EULA=false` to accept it in the browser.
 - The generated world creates user accounts with no password (`GameMaster`, `ship-terminal` and the crew), as the
   devcontainer does. Set passwords before exposing a container.
 - Foundry is v14. The Evolved Edition modules are authored for it: on v13 the Colonial Marines Ops Manual lost

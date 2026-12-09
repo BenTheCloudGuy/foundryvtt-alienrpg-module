@@ -107,30 +107,16 @@ jobs:
             -e FOUNDRY_USERNAME -e FOUNDRY_PASSWORD -e FOUNDRY_LICENSE_KEY -e FOUNDRY_ADMIN_KEY \
             "${REGISTRY}/${IMAGE}:${TAG}" >/dev/null
           url=http://127.0.0.1:30001
-          jar="$(mktemp)"
-          post() { curl -fsS --max-time 120 -b "$jar" -c "$jar" -H "Origin: ${url}" -X POST -H 'Content-Type: application/json' --data @- "${url}$1"; }
           world_active() {
             status="$(curl -fsS "${url}/api/status" 2>/dev/null || true)"
             [ -n "$status" ] && echo "$status" | jq -e --arg w "$WORLD_ID" '.active == true and .world == $w and .system == "alienrpg"' >/dev/null
           }
-          wait_active() {
-            for _ in $(seq 1 "$1"); do
-              world_active && return 0
-              sleep 5
-            done
-            return 1
-          }
+          # The container must sign the licence and launch the world by itself: no API calls from here.
           ok=0
-          if wait_active 36; then
-            ok=1
-          else
-            echo "::warning::world did not auto-launch; fresh data needs the licence signed, activating through the API"
-            jq -nc '{action:"enterKey",licenseKey:env.FOUNDRY_LICENSE_KEY}' | post /license >/dev/null || true
-            jq -nc '{action:"signAgreement",agreement:true}' | post /license >/dev/null || true
-            jq -nc '{action:"adminAuth",adminPassword:env.FOUNDRY_ADMIN_KEY}' | post /auth >/dev/null || true
-            jq -nc --arg w "$WORLD_ID" '{action:"launchWorld",world:$w}' | post /setup >/dev/null || true
-            wait_active 36 && ok=1
-          fi
+          for _ in $(seq 1 60); do
+            if world_active; then ok=1; break; fi
+            sleep 5
+          done
           if [ "$ok" != 1 ]; then
             echo "::error::world ${WORLD_ID} did not become active"
             echo "last /api/status: ${status:-none}"
