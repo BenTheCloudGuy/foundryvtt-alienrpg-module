@@ -40,6 +40,11 @@ To add one, append its package id to `PREMIUM_MODULES` in `provision-content.sh`
 
 ## Notes
 
+- **First start needs the licence signed.** On a fresh `/data` volume the world does not auto-launch until the
+  Foundry licence is signed. Open the container in a browser once and accept the licence agreement (or use the
+  setup API as the workflow smoke test does); after that `FOUNDRY_WORLD` launches `alienrpg-cog` on every start.
+- The generated world creates user accounts with no password (`GameMaster`, `ship-terminal` and the crew), as the
+  devcontainer does. Set passwords before exposing a container.
 - Foundry is pinned to v13 because `wy-terminal` declares maximum core 13. The Alien system and the modules above
   declare 13 to 14.
 - The workflow runs a Foundry with the same licence key as other instances. A fixed hostname
