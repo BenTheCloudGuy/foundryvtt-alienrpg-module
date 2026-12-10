@@ -93,6 +93,13 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "Image: foundry/${scenario}:$(jq -r .version "$file")"
 
+      - name: Create the shared Foundry download cache
+        run: |
+          set -euo pipefail
+          docker volume create foundry-cache >/dev/null
+          docker run --rm --user 0 --entrypoint chown -v foundry-cache:/c "felddy/foundryvtt:${FOUNDRY_VERSION}" node:node /c
+          echo "FOUNDRY_CACHE_VOLUME=foundry-cache" >> "$GITHUB_ENV"
+
       - name: Provision licensed content
         env:
           FOUNDRY_USERNAME: ${{ secrets.FOUNDRY_USERNAME }}
@@ -119,7 +126,7 @@ jobs:
           echo "::add-mask::${FOUNDRY_ADMIN_KEY}"
           export FOUNDRY_ADMIN_KEY
           docker rm -f alienrpg-smoke >/dev/null 2>&1 || true
-          docker run -d --name alienrpg-smoke --hostname "${FOUNDRY_HOSTNAME}" \
+          docker run -d --name alienrpg-smoke --hostname "${FOUNDRY_HOSTNAME}" -v "${FOUNDRY_CACHE_VOLUME}:/data/container_cache" \
             -p 127.0.0.1:30001:30000 \
             -e FOUNDRY_USERNAME -e FOUNDRY_PASSWORD -e FOUNDRY_LICENSE_KEY -e FOUNDRY_ADMIN_KEY \
             "${REGISTRY}/${IMAGE}:${TAG}" >/dev/null

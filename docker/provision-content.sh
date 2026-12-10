@@ -12,6 +12,7 @@
 #          FOUNDRY_HOSTNAME (default alienrpg-image-build, keep it stable so the
 #          licence signature is reused), PREMIUM_MODULES (space separated ids),
 #          PROVISION_PORT (host port for the throwaway server, default 30000),
+#          FOUNDRY_CACHE_VOLUME (docker volume for the Foundry download cache, shared with the smoke test),
 #          SKIP_BAKE (1 = do not run the headless GM first load), CHROMIUM_PATH (use this
 #          Chromium for the bake step instead of downloading Playwright's)
 # Usage:   docker/provision-content.sh   (run from anywhere; needs docker, curl, jq)
@@ -102,7 +103,10 @@ install_package() {
 
 echo "Starting felddy/foundryvtt:${FOUNDRY_VERSION} (hostname ${FOUNDRY_HOSTNAME})"
 docker rm -f "${NAME}" >/dev/null 2>&1 || true
-docker run -d --name "${NAME}" --hostname "${FOUNDRY_HOSTNAME}" \
+# FOUNDRY_CACHE_VOLUME (a docker volume owned by uid 1000) lets later containers reuse the Foundry download.
+CACHE_MOUNT=()
+if [ -n "${FOUNDRY_CACHE_VOLUME:-}" ]; then CACHE_MOUNT=(-v "${FOUNDRY_CACHE_VOLUME}:/data/container_cache"); fi
+docker run -d --name "${NAME}" --hostname "${FOUNDRY_HOSTNAME}" "${CACHE_MOUNT[@]}" \
   -p "127.0.0.1:${PROVISION_PORT}:30000" \
   -e FOUNDRY_USERNAME -e FOUNDRY_PASSWORD -e FOUNDRY_LICENSE_KEY -e FOUNDRY_ADMIN_KEY \
   -e FOUNDRY_TELEMETRY=false \
