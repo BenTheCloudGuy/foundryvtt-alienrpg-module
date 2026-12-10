@@ -9,6 +9,7 @@
 - **Modes.** `sheet`: only the pregen's character sheet, full screen, canvas off. `game`: the shared MU/TH/UR terminal and maps. `tablet`: new full-screen touch GM interface (Journals, PCs, NPCs, Monsters, search) with the canvas off. `gm`: normal Foundry UI.
 - **First GM load** imports the scenario's adventures, links each pregen to its login (character, OWNER permission, linked token), builds the star data and the NAV scene.
 - **MU/TH/UR** plugins `dow` and `hod` exist as neutral skeletons with no scenario content.
+- **Releases.** `foundry-alienrpg-cotg`, `-dow` and `-hod` 1.0.0 are in Harbor (`foundry/<containerName>`). Release by pushing a commit containing `[release]` to the branch named after the container.
 - **Dev and build.** `dev/local/dev.sh` takes `SCENARIO=<containerName>`; a Docker-in-Docker devcontainer; `.github/workflows/release-scenario.yml` builds and pushes `foundry/<containerName>:<version>` from a release branch named after the container.
 
 ## v1.2.23 — 2026-12-09
