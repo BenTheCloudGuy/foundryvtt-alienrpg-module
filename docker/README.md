@@ -1,41 +1,32 @@
-# Container image
+# Container images
 
-`docker/Dockerfile` builds FoundryVTT (felddy base) with the Alien RPG system, the `wy-terminal` module, the
-owner's purchased Free League modules and a ready world (`alienrpg-cog`).
+One image per scenario: `foundry-alienrpg-cotg` (Chariot of the Gods), `foundry-alienrpg-dow` (Destroyer of Worlds)
+and `foundry-alienrpg-hod` (Heart of Darkness). Each is FoundryVTT (felddy base) with the Alien RPG system, the
+`wy-terminal` module, the scenario's purchased Free League modules imported, and a ready world. The scenario's
+modules, pregens and accounts are in `scenarios/<containerName>.json` (see `docs/scenarios.md`).
 
-The image contains licensed content. Push it only to a private registry. FoundryVTT itself is not in the image:
+The images contain licensed content. Push them only to a private registry. FoundryVTT itself is not in the image:
 supply `FOUNDRY_USERNAME`, `FOUNDRY_PASSWORD` and `FOUNDRY_LICENSE_KEY` (and `FOUNDRY_ADMIN_KEY`) when you run it.
+All three share one Foundry licence key: run one container at a time.
 
 ## Build
 
-Run the **Build Alien RPG Foundry image** workflow (`.github/workflows/build-alienrpg-image.yml`). It is dispatch
-only. Start with `dryRun` left on (build and smoke test, no push), then run with `dryRun` off to push
-`registry.mitchell-family.com/foundry/alienrpg-foundry:<module.json version>`. An existing tag is refused unless
-`force` is set, so bump `version` in `module.json` for a new image.
+Each scenario is released from its own branch, named exactly the container name. Push a commit whose message
+contains `[release]` to that branch (or dispatch **Release scenario container**
+(`.github/workflows/release-scenario.yml`) once it is on the default branch). The workflow reads
+`scenarios/<branch>.json`, builds, smoke tests and pushes
+`registry.mitchell-family.com/foundry/<containerName>:<version>` (the `version` in that file). An existing tag is
+refused, so bump `version` for a new image. Builds are serialized because of the shared licence.
 
 Steps inside the job:
 
 1. `docker/provision-content.sh` starts a throwaway licensed Foundry and installs the system, `wy-terminal` and
-   the modules in `PREMIUM_MODULES` through Foundry's own installer (the purchased modules are protected, so
-   they have no public download URL), creates the world and runs `.devcontainer/configure-world.mjs`.
+   the scenario's modules through Foundry's own installer (the purchased modules are protected, so
+   they have no public download URL), creates the world and runs `.devcontainer/configure-world.mjs`. A headless GM login then imports the adventures, links the pregens and builds the NAV scene (`docker/bake-world.mjs`).
 2. The result is copied to `.image-content/` (git-ignored, never upload it as an artifact).
 3. `docker build` bakes it into `/opt/alienrpg/content`; `docker/patches/10-stage-alienrpg-content.sh` copies it
    into `/data` at start without touching an existing world.
 4. A smoke test starts the image and checks `/api/status` reports the world active.
-
-## Content modules
-
-Only the Starter Set is baked in. Its Chariot of the Gods adventure is imported into the world automatically on
-the first GM load, so all of its actors, items, scenes, journals and tables are available without a manual import.
-
-| Module id | Product |
-| --- | --- |
-| `alienrpg-starterset` | ALIEN RPG Starter Set |
-
-To add another, append its package id to `PREMIUM_MODULES` in `provision-content.sh`; its manifest is
-`https://foundrymodulesbucket.s3.eu-north-1.amazonaws.com/<id>/<id>-latest.json`. The other purchased modules
-(Core Rulebook, Building Better Worlds, Heart of Darkness, Destroyer of Worlds, Colonial Marines Operations
-Manual, Operation Leading Edge) were removed from the image on purpose.
 
 ## Notes
 
