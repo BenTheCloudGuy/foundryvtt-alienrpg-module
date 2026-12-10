@@ -21,6 +21,11 @@
 name: Release scenario container
 
 on:
+  # A push to a release branch builds and pushes the image only when the commit message contains
+  # "[release]" (the version in scenarios/<name>.json is what gets tagged). Dispatch works once this
+  # workflow is on the default branch.
+  push:
+    branches: ["foundry-alienrpg-*"]
   workflow_dispatch:
     inputs:
       dryRun:
@@ -46,6 +51,7 @@ env:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
