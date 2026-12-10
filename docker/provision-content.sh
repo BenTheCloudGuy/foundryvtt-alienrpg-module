@@ -179,7 +179,10 @@ if [ "${SKIP_BAKE:-0}" != 1 ]; then
   fi
   if [ -z "${CHROMIUM_PATH:-}" ]; then
     echo "Installing Chromium for the bake step"
-    (cd "${ROOT}" && npx --no-install playwright-core install ${GITHUB_ACTIONS:+--with-deps} chromium >/dev/null)
+    # On a runner, refresh apt first (its package lists can be stale) and fall back to a plain install.
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then sudo apt-get update -qq || true; fi
+    (cd "${ROOT}" && { npx --no-install playwright-core install ${GITHUB_ACTIONS:+--with-deps} chromium \
+      || npx --no-install playwright-core install chromium; } >/dev/null)
   fi
   echo "Baking the world (first GM load)"
   jq -nc --arg w "${WORLD_ID}" '{action:"launchWorld",world:$w}' | post /setup >/dev/null
