@@ -104,7 +104,6 @@ echo "Starting felddy/foundryvtt:${FOUNDRY_VERSION} (hostname ${FOUNDRY_HOSTNAME
 docker rm -f "${NAME}" >/dev/null 2>&1 || true
 docker run -d --name "${NAME}" --hostname "${FOUNDRY_HOSTNAME}" \
   -p "127.0.0.1:${PROVISION_PORT}:30000" \
-  -v alienrpg-foundry-cache:/data/container_cache \
   -e FOUNDRY_USERNAME -e FOUNDRY_PASSWORD -e FOUNDRY_LICENSE_KEY -e FOUNDRY_ADMIN_KEY \
   -e FOUNDRY_TELEMETRY=false \
   "felddy/foundryvtt:${FOUNDRY_VERSION}" >/dev/null
