@@ -23,23 +23,28 @@ Steps inside the job:
    into `/data` at start without touching an existing world.
 4. A smoke test starts the image and checks `/api/status` reports the world active.
 
-## Owned modules
+## Content modules
+
+Only the Starter Set is baked in. Its Chariot of the Gods adventure is imported into the world automatically on
+the first GM load, so all of its actors, items, scenes, journals and tables are available without a manual import.
 
 | Module id | Product |
 | --- | --- |
-| `alienrpg-corerules` | ALIEN RPG Core Rulebook |
 | `alienrpg-starterset` | ALIEN RPG Starter Set |
-| `alienrpg-bbw` | Building Better Worlds Evolved Edition |
-| `alienrpg-hod` | Heart of Darkness |
-| `alienrpg-destroyerofworlds` | Destroyer of Worlds |
-| `alienrpg-cmom` | Colonial Marines Operations Manual Evolved Edition |
-| `alien-evolved-ole` | Operation Leading Edge |
 
-To add one, append its package id to `PREMIUM_MODULES` in `provision-content.sh`; its manifest is
-`https://foundrymodulesbucket.s3.eu-north-1.amazonaws.com/<id>/<id>-latest.json`.
+To add another, append its package id to `PREMIUM_MODULES` in `provision-content.sh`; its manifest is
+`https://foundrymodulesbucket.s3.eu-north-1.amazonaws.com/<id>/<id>-latest.json`. The other purchased modules
+(Core Rulebook, Building Better Worlds, Heart of Darkness, Destroyer of Worlds, Colonial Marines Operations
+Manual, Operation Leading Edge) were removed from the image on purpose.
 
 ## Notes
 
+- **Player logins show only their character sheet.** A player with an assigned character gets just that sheet,
+  full screen, with the scene canvas switched off so no map or tokens are loaded. Each crew login is mapped to its
+  character, with OWNER permission and a linked token. The `ship-terminal` login keeps the full-screen terminal.
+- **The world is baked at build time.** `docker/bake-world.mjs` logs in once as the GM in headless Chromium so the
+  Alien system import, the Starter Set adventure import and the NAV scene all happen during the build. A fresh
+  container already holds everything, and no player triggers a first-run import. Skip with `SKIP_BAKE=1`.
 - **NAV scene is created automatically.** On the first GM load the module creates a scene named `NAV` (when none
   exists), uses the Starter Set "Stars of the Middle Heavens" map as its background, builds the SYSTEM actors and
   plots the known systems. Turn it off with the world setting "Create NAV scene automatically".

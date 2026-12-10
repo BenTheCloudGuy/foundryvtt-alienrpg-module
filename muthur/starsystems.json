@@ -969,6 +969,32 @@
       "description": "Major orbital station and transit hub. Key waypoint for travel between the Core Systems and the Frontier. Referenced across multiple navigational databases.",
       "bodies": [],
       "status": "ACTIVE"
+    },
+    {
+      "id": "gj1187",
+      "name": "GJ1187 System",
+      "type": "system",
+      "territory": "",
+      "sector": "Weyland Isles Sector",
+      "coordinates": "0.4 Rimward / 10.8 Spinward",
+      "affiliation": "UPP, Jùtóu Combine",
+      "classification": "NONE",
+      "description": "Shānmén (GJ1187.03). Settlements include Sueños Grandes, New Luhansk and Romashka Outpost. Coordinates as printed in Building Better Worlds.",
+      "bodies": [],
+      "status": "SURVEYED"
+    },
+    {
+      "id": "koi2020",
+      "name": "KOI-2020 System",
+      "type": "system",
+      "territory": "Far Spinward Colonies",
+      "sector": "Beyond 20 Parsec Limit",
+      "coordinates": "CLASSIFIED",
+      "affiliation": "Weyland Corp, 3WE",
+      "classification": "NONE",
+      "description": "Far Spinward colony system. January Outpost on KOI-2020.01.",
+      "bodies": [],
+      "status": "SURVEYED"
     }
   ]
 }

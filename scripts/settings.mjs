@@ -3,6 +3,32 @@
  */
 
 export function registerSettings() {
+  // Import the Starter Set adventure into the world on the first GM load
+  game.settings.register('wy-terminal', 'autoImportAdventures', {
+    name: 'Import the Starter Set adventure automatically',
+    hint: 'On the first GM load, import the Alien RPG Starter Set adventure (actors, items, scenes, journals, tables) into this world. Runs once per adventure.',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
+  // Whether the planet-system items have been imported into the STAR SYSTEMS database (runs once)
+  game.settings.register('wy-terminal', 'starDataImported', {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+
+  // Which adventure packs have already been imported (so they are never imported twice)
+  game.settings.register('wy-terminal', 'importedAdventurePacks', {
+    scope: 'world',
+    config: false,
+    type: Array,
+    default: [],
+  });
+
   // Create + configure the NAV scene on the first GM load when none exists
   game.settings.register('wy-terminal', 'navAutoSetup', {
     name: 'Create NAV scene automatically',

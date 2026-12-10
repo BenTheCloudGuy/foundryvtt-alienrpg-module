@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.3.0 — 2026-12-10
+
+### Scenario containers (cloudgeeklabs/homenetwork#287)
+
+- **Scenario files.** `scenarios/<containerName>.json` for `foundry-alienrpg-cotg`, `-dow` and `-hod` set the world, the content modules, the adventures to import, the pregens and the settings. See `docs/scenarios.md`.
+- **Accounts.** Each pregen has its own login, plus `GameVTT`, `TabletVTT` and `GameMaster`; none has a password. The mode of each login is a user flag (`wy-terminal.mode`: `sheet`, `game`, `tablet`, `gm`) set when the world is built.
+- **Modes.** `sheet`: only the pregen's character sheet, full screen, canvas off. `game`: the shared MU/TH/UR terminal and maps. `tablet`: new full-screen touch GM interface (Journals, PCs, NPCs, Monsters, search) with the canvas off. `gm`: normal Foundry UI.
+- **First GM load** imports the scenario's adventures, links each pregen to its login (character, OWNER permission, linked token), builds the star data and the NAV scene.
+- **MU/TH/UR** plugins `dow` and `hod` exist as neutral skeletons with no scenario content.
+- **Dev and build.** `dev/local/dev.sh` takes `SCENARIO=<containerName>`; a Docker-in-Docker devcontainer; `.github/workflows/release-scenario.yml` builds and pushes `foundry/<containerName>:<version>` from a release branch named after the container.
+
+## v1.2.23 — 2026-12-09
+
+### Player logins show only their character sheet; Starter Set only; everything imported
+
+- **Character-sheet kiosk.** A player who has a character assigned now gets only that character's sheet, full screen. The scene canvas is switched off (`core.noCanvas`, set before Foundry starts it), so no scene, texture or token is loaded, which saves data and performance. Previously every player got the full-screen terminal and the canvas was only hidden with CSS, so it still loaded underneath. The sheet is re-opened if closed. Users with no character (the shared `ship-terminal` login) keep the full-screen terminal. A browser that was a kiosk and later logs in as GM gets its canvas back automatically.
+- **Users are mapped to their characters** when the world is built: JOHN.WILSON, KAYLA_RYE, LEAH_DAVIS, LYRON_CHAN and VANESSA_MILLER get their crew member as `user.character`, OWNER permission and a linked token.
+- **Starter Set only.** The container image no longer includes the Core Rulebook, Building Better Worlds, Heart of Darkness, Destroyer of Worlds, Colonial Marines Operations Manual or Operation Leading Edge modules.
+- **Everything is imported automatically.** The Starter Set adventure is imported into the world without a dialog (new setting **Import the Starter Set adventure automatically**), after the Alien system finishes its own first-run import. The image build runs this once in a headless GM session, so a fresh container already holds all of it and a player who logs in first no longer triggers the system's first-run import (which failed for players with permission errors).
+
 ## v1.2.22 — 2026-12-09
 
 ### NAV scene and star chart are created automatically

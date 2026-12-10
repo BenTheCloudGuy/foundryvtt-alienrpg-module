@@ -1,0 +1,49 @@
+{
+  "containerName": "foundry-alienrpg-cotg",
+  "version": "1.0.0",
+  "foundry": 14,
+  "title": "ALIEN RPG - Chariot of the Gods",
+  "world": {
+    "id": "alienrpg-cog",
+    "title": "ALIEN RPG - Chariot of the Gods"
+  },
+  "modules": [
+    "alienrpg-corerules",
+    "alienrpg-starterset",
+    "alienrpg-bbw"
+  ],
+  "adventures": [
+    "alienrpg-corerules.alien-rpg-core-rules",
+    "alienrpg-starterset.alien-rpg-starter-set",
+    "alienrpg-bbw.alien-evolved-building-better-worlds"
+  ],
+  "importModuleCrew": false,
+  "pregens": [
+    {
+      "actor": "John J. Wilson",
+      "user": "JOHN.WILSON"
+    },
+    {
+      "actor": "Kayla Rye",
+      "user": "KAYLA_RYE"
+    },
+    {
+      "actor": "Leah Davis",
+      "user": "LEAH_DAVIS"
+    },
+    {
+      "actor": "Lyron Cham",
+      "user": "LYRON_CHAN"
+    },
+    {
+      "actor": "Vanessa Miller",
+      "user": "VANESSA_MILLER"
+    }
+  ],
+  "muthurPlugin": "montero",
+  "navMap": "modules/alienrpg-starterset/maps/stars-of-the-middle-heavens.webp",
+  "settings": {
+    "missionName": "CHARIOTS OF THE GODS",
+    "muthurPlugin": "montero"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "containerName": "foundry-alienrpg-hod",
+  "version": "1.0.0",
+  "foundry": 14,
+  "title": "ALIEN RPG - Heart of Darkness",
+  "world": {
+    "id": "alienrpg-hod",
+    "title": "ALIEN RPG - Heart of Darkness"
+  },
+  "modules": [
+    "alienrpg-corerules",
+    "alienrpg-hod",
+    "alienrpg-bbw"
+  ],
+  "adventures": [
+    "alienrpg-corerules.alien-rpg-core-rules",
+    "alienrpg-hod.alienrpg-hod-adventure",
+    "alienrpg-bbw.alien-evolved-building-better-worlds"
+  ],
+  "importModuleCrew": false,
+  "pregens": [
+    {
+      "actor": "Captain Aloÿsia Lugar III",
+      "user": "LUGAR"
+    },
+    {
+      "actor": "Colonel-Doctor Sezja Drabikowski",
+      "user": "DRABIKOWSKI"
+    },
+    {
+      "actor": "Doctor Tetsu Ejiri",
+      "user": "EJIRI"
+    },
+    {
+      "actor": "Prof. Birger Hedenström, Phd.",
+      "user": "HEDENSTROM"
+    },
+    {
+      "actor": "Prof. Héctor Navarre, Phd.",
+      "user": "NAVARRE"
+    },
+    {
+      "actor": "Sergeant Noor Sajaad",
+      "user": "SAJAAD"
+    }
+  ],
+  "muthurPlugin": "hod",
+  "navMap": "modules/alienrpg-starterset/maps/stars-of-the-middle-heavens.webp",
+  "settings": {
+    "missionName": "HEART OF DARKNESS",
+    "muthurPlugin": "hod"
+  }
+}

@@ -26,6 +26,13 @@ const WORLD_DATA = path.join(WORLD_DIR, 'data');
 const MODULE_DIR = path.join(DATA_DIR, 'Data', 'modules', 'wy-terminal');
 const COMPENDIUM_SRC = path.join(MODULE_DIR, 'compendium-src', 'wyt-cog-actors');
 
+// The scenario file (scenario.json at the module root, or SCENARIO_FILE) says which users, modes,
+// content modules and settings this world gets. Without one the original Chariot of the Gods
+// defaults below apply.
+const SCENARIO_FILE = process.env.SCENARIO_FILE || path.join(MODULE_DIR, 'scenario.json');
+const SCENARIO = fs.existsSync(SCENARIO_FILE) ? JSON.parse(fs.readFileSync(SCENARIO_FILE, 'utf-8')) : null;
+if (SCENARIO) console.log(`  ✔  Scenario ${SCENARIO.containerName} ${SCENARIO.version}`);
+
 function randomId(length = 16) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let id = '';
@@ -58,7 +65,8 @@ function makeStats(extra = {}) {
 const MODULES_TO_ENABLE = [
   'wy-terminal',
   ...(process.env.ENABLE_MODULES || '').split(',').map(s => s.trim()).filter(Boolean),
-];
+  ...((SCENARIO && SCENARIO.modules) || []),
+].filter((m, i, all) => all.indexOf(m) === i);
 
 async function enableModule(settingsDb) {
   let configId = null;
@@ -92,15 +100,26 @@ async function enableModule(settingsDb) {
 }
 
 // ── 2. Create user accounts ─────────────────────────────────────────────────
-const USERS_TO_CREATE = [
-  { name: 'GameMaster',       role: 4, color: '#ff6400' },  // GAMEMASTER
-  { name: 'ship-terminal',    role: 1, color: '#00ff41' },  // PLAYER — shared bridge terminal
-  { name: 'JOHN.WILSON',      role: 1, color: '#33ccff' },  // PLAYER
-  { name: 'KAYLA_RYE',        role: 1, color: '#e6c200' },  // PLAYER
-  { name: 'LEAH_DAVIS',       role: 1, color: '#ff4081' },  // PLAYER
-  { name: 'LYRON_CHAN',        role: 1, color: '#7c4dff' },  // PLAYER
-  { name: 'VANESSA_MILLER',   role: 1, color: '#00e5ff' },  // PLAYER
-];
+const PALETTE = ['#33ccff', '#e6c200', '#ff4081', '#7c4dff', '#00e5ff', '#ff9800', '#8bc34a', '#e91e63'];
+
+// mode is stored as the user flag wy-terminal.mode: sheet (own character sheet only), game (shared
+// MU/TH/UR terminal and maps), tablet (GM touch interface) or gm (normal Foundry UI).
+const USERS_TO_CREATE = SCENARIO
+  ? [
+    { name: 'GameMaster', role: 4, color: '#ff6400', mode: 'gm' },
+    { name: 'GameVTT', role: 1, color: '#00ff41', mode: 'game' },
+    { name: 'TabletVTT', role: 1, color: '#ffffff', mode: 'tablet' },
+    ...(SCENARIO.pregens || []).map((p, i) => ({ name: p.user, role: 1, color: PALETTE[i % PALETTE.length], mode: 'sheet' })),
+  ]
+  : [
+    { name: 'GameMaster',       role: 4, color: '#ff6400', mode: 'gm' },
+    { name: 'ship-terminal',    role: 1, color: '#00ff41', mode: 'game' },
+    { name: 'JOHN.WILSON',      role: 1, color: '#33ccff', mode: 'sheet' },
+    { name: 'KAYLA_RYE',        role: 1, color: '#e6c200', mode: 'sheet' },
+    { name: 'LEAH_DAVIS',       role: 1, color: '#ff4081', mode: 'sheet' },
+    { name: 'LYRON_CHAN',       role: 1, color: '#7c4dff', mode: 'sheet' },
+    { name: 'VANESSA_MILLER',   role: 1, color: '#00e5ff', mode: 'sheet' },
+  ];
 
 /**
  * Create an empty-password hash.
@@ -132,7 +151,7 @@ async function createUsers(usersDb) {
   // Map of userName → userId (includes both existing and newly created)
   const userIdMap = new Map();
 
-  for (const { name, role, color } of USERS_TO_CREATE) {
+  for (const { name, role, color, mode } of USERS_TO_CREATE) {
     if (existingUsers.has(name)) {
       console.log(`  ✔  ${name} user already exists`);
       userIdMap.set(name, existingUsers.get(name)._id);
@@ -153,13 +172,13 @@ async function createUsers(usersDb) {
       pronouns: '',
       hotbar: {},
       permissions: {},
-      flags: {},
+      flags: { 'wy-terminal': { mode } },
       _stats: makeStats(),
     };
     await usersDb.put(`!users!${id}`, user);
     userIdMap.set(name, id);
     const roleName = role === 4 ? 'GAMEMASTER' : 'PLAYER';
-    console.log(`  ✔  Created ${name} user (${roleName}, no password)`);
+    console.log(`  ✔  Created ${name} user (${roleName}, mode ${mode}, no password)`);
   }
 
   return userIdMap;
@@ -167,6 +186,11 @@ async function createUsers(usersDb) {
 
 // ── 3. Import wyt-cog-actors from compendium-src JSON files ─────────────────
 async function importCompendiumActors(actorsDb, foldersDb) {
+  // The module's own Chariot of the Gods crew is only for scenarios that ask for it.
+  if (SCENARIO && SCENARIO.importModuleCrew !== true) {
+    console.log('  ✔  Module crew actors not requested by the scenario');
+    return;
+  }
   // Check if actors already exist
   let actorCount = 0;
   for await (const _ of actorsDb.iterator()) actorCount++;
@@ -239,6 +263,46 @@ async function importCompendiumActors(actorsDb, foldersDb) {
   return folderIdMap;
 }
 
+// ── 3b. Map each crew login to its character: user.character, ownership, linked token ──
+const USER_ACTORS = SCENARIO
+  ? Object.fromEntries((SCENARIO.pregens || []).map(p => [p.user, p.actor]))
+  : {
+    'JOHN.WILSON':    'John J. Wilson',
+    'KAYLA_RYE':      'Kayla Rye',
+    'LEAH_DAVIS':     'Leah Davis',
+    'LYRON_CHAN':     'Lyron Cham',
+    'VANESSA_MILLER': 'Vanessa Miller',
+  };
+
+async function mapUsersToActors(actorsDb, usersDb, userIdMap) {
+  const actorsByName = new Map();
+  for await (const [key, actor] of actorsDb.iterator()) {
+    if (actor.type === 'character') actorsByName.set(actor.name, { key, actor });
+  }
+  const usersById = new Map();
+  for await (const [key, user] of usersDb.iterator()) usersById.set(user._id, { key, user });
+
+  for (const [userName, actorName] of Object.entries(USER_ACTORS)) {
+    const userId = userIdMap.get(userName);
+    const found = actorsByName.get(actorName);
+    const userEntry = usersById.get(userId);
+    if (!userId || !found || !userEntry) {
+      console.log(`  ·  ${userName} -> "${actorName}" is linked on the first GM load (actor not in the world yet)`);
+      continue;
+    }
+
+    // OWNER (3) on their own character; a linked token so the sheet and token share one actor.
+    const { key, actor } = found;
+    actor.ownership = { default: 0, ...(actor.ownership || {}), [userId]: 3 };
+    actor.prototypeToken = { ...(actor.prototypeToken || {}), name: actor.name, actorLink: true, disposition: 1 };
+    await actorsDb.put(key, actor);
+
+    userEntry.user.character = actor._id;
+    await usersDb.put(userEntry.key, userEntry.user);
+    console.log(`  ✔  ${userName} -> ${actor.name} (character, OWNER, linked token)`);
+  }
+}
+
 // ── 4. Set recommended GM-Terminal default settings ─────────────────────────
 function generateCode() {
   return Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)).join('');
@@ -263,8 +327,25 @@ async function setDefaultSettings(settingsDb, foldersDb, userIdMap = new Map()) 
     console.log(`  ✔  Generated command code for ${userName}: ${userCommandCodes[userId].code} (role: CREWMEMBER)`);
   }
 
+  // The Alien content modules open their own import dialog on a GM's first
+  // load and wait for a click. The wy-terminal auto-import does the import instead, so mark each
+  // module's own import as done (BBW also has an "evolved upgrade" flag that opens the dialog).
+  const presetModuleSettings = {};
+  // Extra first-run flags some modules use to open their own import (BBW: evolved upgrade; Core Rulebook: spaceships).
+  const EXTRA_FLAGS = { 'alienrpg-bbw': ['bbwevolved'], 'alienrpg-corerules': ['spaceshipimported'] };
+  for (const moduleId of MODULES_TO_ENABLE.filter(m => m.startsWith('alien'))) {
+    try {
+      const version = JSON.parse(fs.readFileSync(
+        path.join(DATA_DIR, 'Data', 'modules', moduleId, 'module.json'), 'utf-8')).version;
+      presetModuleSettings[`${moduleId}.imported`] = true;
+      presetModuleSettings[`${moduleId}.migrationVersion`] = version;
+      for (const flag of EXTRA_FLAGS[moduleId] || []) presetModuleSettings[`${moduleId}.${flag}`] = true;
+    } catch (_) { /* module not installed */ }
+  }
+
   // Default recommended settings for development
   const defaults = {
+    ...presetModuleSettings,
     // Ship / scenario defaults
     'wy-terminal.activeShip':     'montero',
     'wy-terminal.shipName':       'USCSS MONTERO',
@@ -347,6 +428,9 @@ async function setDefaultSettings(settingsDb, foldersDb, userIdMap = new Map()) 
     }
   }
 
+  // Scenario settings (keys without the 'wy-terminal.' prefix) override the defaults above.
+  for (const [k, v] of Object.entries((SCENARIO && SCENARIO.settings) || {})) defaults[`wy-terminal.${k}`] = v;
+
   // Per-user settings that should ALWAYS be updated (user IDs may change between runs)
   const FORCE_UPDATE_KEYS = new Set([
     'wy-terminal.userClearanceLevels',
@@ -411,6 +495,7 @@ async function main() {
     await enableModule(settingsDb);
     const userIdMap = await createUsers(usersDb);
     await importCompendiumActors(actorsDb, foldersDb);
+    await mapUsersToActors(actorsDb, usersDb, userIdMap);
     await setDefaultSettings(settingsDb, foldersDb, userIdMap);
   } finally {
     await settingsDb.close();

@@ -1,0 +1,53 @@
+{
+  "containerName": "foundry-alienrpg-dow",
+  "version": "1.0.0",
+  "foundry": 14,
+  "title": "ALIEN RPG - Destroyer of Worlds",
+  "world": {
+    "id": "alienrpg-dow",
+    "title": "ALIEN RPG - Destroyer of Worlds"
+  },
+  "modules": [
+    "alienrpg-corerules",
+    "alienrpg-destroyerofworlds",
+    "alienrpg-bbw"
+  ],
+  "adventures": [
+    "alienrpg-corerules.alien-rpg-core-rules",
+    "alienrpg-destroyerofworlds.alien-destroyer-of-worlds",
+    "alienrpg-bbw.alien-evolved-building-better-worlds"
+  ],
+  "importModuleCrew": false,
+  "pregens": [
+    {
+      "actor": "Dante, Private First Class",
+      "user": "DANTE"
+    },
+    {
+      "actor": "Hammer, Private",
+      "user": "HAMMER"
+    },
+    {
+      "actor": "Iona, Sergeant",
+      "user": "IONA"
+    },
+    {
+      "actor": "Mason, Gunnery Sergant",
+      "user": "MASON"
+    },
+    {
+      "actor": "Silva, Captain",
+      "user": "SILVA"
+    },
+    {
+      "actor": "Zmijewski, Private First Class",
+      "user": "ZMIJEWSKI"
+    }
+  ],
+  "muthurPlugin": "dow",
+  "navMap": "modules/alienrpg-starterset/maps/stars-of-the-middle-heavens.webp",
+  "settings": {
+    "missionName": "DESTROYER OF WORLDS",
+    "muthurPlugin": "dow"
+  }
+}

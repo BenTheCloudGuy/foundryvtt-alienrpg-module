@@ -1,0 +1,56 @@
+{
+  "_about": "Map positions for star systems whose printed coordinates are CLASSIFIED in starsystems.json. Used only for plotting on the NAV chart; the displayed COORDINATES text is not changed. A printed coordinate (including one imported from Building Better Worlds) always wins over an entry here.",
+  "_format": "'<n> Coreward|Rimward / <n> Spinward|Antispinward', Sol = 0,0, same grid as starsystems.json.",
+  "_sources": {
+    "doc": "Community Google Doc 'Middle Heavens Star Map Reference Sheet' by InHarmsWay, extended by Gebohq: https://docs.google.com/document/d/10BDGXzp9u2VQQRF8hcRdVzWoCBpdr5K7U5l2Zxt8SBE . Lists '(X, Y) (horizontal, vertical) on the A:RPG printed star map'. X is read as Coreward(+)/Rimward(-) and Y as Spinward(+)/Antispinward(-): the doc's alternates for GJ1105, Omni Ceti, Beta Canum Venaticorum and P Pelops equal the values already in starsystems.json. Most values are rounded to 0.5. Units are not stated by the doc.",
+    "wiki": "Xenopedia (avp.fandom.com) 'Infobox Star System' coordinates field ('Trailward' = Antispinward). Used as a cross-check.",
+    "forum": "Free League forum thread 'Incorrect location coordinates in BBW for the Far Spinward Colonies?' (https://forum.frialigan.se/viewtopic.php?t=12245), seen as search snippets only: reports the printed BBW axes are swapped, e.g. KOI-610 should be 11.4 Coreward, 33.3 Spinward."
+  },
+  "_notes": [
+    "KOI systems: the sources, including Building Better Worlds as printed, give '(a, b)' as 'a Coreward, b Spinward' with a about 33 to 41. Read that way the Far Spinward Colonies sit far Coreward. A forum report says the printed axes are swapped, and the territory is named 'Far Spinward Colonies, Beyond 20 Parsec Limit', so here a is used as Spinward and b as Coreward. This is a judgment call: the forum thread was not opened in full. To use the values exactly as printed instead, swap the two numbers in every koi* entry.",
+    "Not included because no source gives a usable value: KOI-1966, KOI-2702 (no coordinate published), KOI-817 (published as '(34.212.5)', a typo), Gateway Station (only 'Earth orbit, Sol System')."
+  ],
+  "systems": {
+    "ag4550":          { "coordinates": "1.0 Coreward / 3.0 Antispinward",    "source": "doc (Core Pg 249)", "confidence": "medium" },
+    "heske337":        { "coordinates": "1.5 Coreward / 1.5 Antispinward",    "source": "doc + wiki agree",  "confidence": "medium-high" },
+    "jpg770":          { "coordinates": "5.5 Coreward / 1.5 Antispinward",    "source": "doc (Core Pg 252)", "confidence": "medium", "note": "Gorham's Folly. Not the wiki's 'Gliese System' in Sector 3847, which is GJ667." },
+    "pol5362":         { "coordinates": "0.5 Rimward / 5.5 Antispinward",     "source": "doc (Core Pg 253)", "confidence": "medium" },
+    "fiori16":         { "coordinates": "1.5 Rimward / 5.5 Antispinward",     "source": "doc (Core Pg 254)", "confidence": "medium" },
+    "17pheiphei":      { "coordinates": "1.0 Rimward / 4.0 Antispinward",     "source": "doc + wiki agree",  "confidence": "medium-high" },
+    "requist":         { "coordinates": "8.5 Coreward / 0.5 Spinward",        "source": "doc",               "confidence": "low-medium", "note": "Wiki gives 0.5 Trailward (the opposite side)." },
+    "gliese326":       { "coordinates": "8.0 Coreward / 0.5 Spinward",        "source": "doc (listed as 326-3837)", "confidence": "low-medium", "note": "Wiki gives 0.5 Trailward (the opposite side)." },
+    "8etabootis":      { "coordinates": "10.5 Coreward / 1.0 Spinward",       "source": "doc (Core Pg 261)", "confidence": "low", "note": "Wiki gives 9.5 Coreward / 1 Spinward." },
+    "crestus":         { "coordinates": "7.5 Coreward / 3.5 Spinward",        "source": "doc (Crestus Garrison / Crestus Prime, CMOM)", "confidence": "medium" },
+    "alphalinna":      { "coordinates": "3.0 Rimward / 5.0 Antispinward",     "source": "doc (GL300, Core Pg 264)", "confidence": "low-medium", "note": "Wiki gives 2.5 Rimward / 5 Trailward." },
+    "gj229torin":      { "coordinates": "3.5 Rimward / 4.0 Antispinward",     "source": "doc + wiki agree",  "confidence": "medium-high" },
+    "gl268":           { "coordinates": "6.5 Rimward / 0.5 Spinward",         "source": "doc (BBW pg 99)",   "confidence": "medium-low", "note": "Same rounded value as GJ1105, whose precise value is 6.8 Rimward / 0.2 Spinward." },
+    "khadaji":         { "coordinates": "4.5 Rimward / 4.0 Antispinward",     "source": "doc (GL223-2)",     "confidence": "low-medium", "note": "Wiki gives 4 Rimward / 4 Trailward." },
+    "gammaleporis":    { "coordinates": "6.0 Rimward / 6.5 Antispinward",     "source": "doc",               "confidence": "low-medium", "note": "Wiki gives 5.5 Rimward / 6 Trailward." },
+    "zetareticuli":    { "coordinates": "1.5 Coreward / 11.5 Antispinward",   "source": "doc (Zeta 1 and 2 share it)", "confidence": "low-medium", "note": "Wiki gives 1.5 Coreward / 11 Trailward." },
+    "alphacaeli":      { "coordinates": "7.0 Rimward / 13.0 Antispinward",    "source": "doc",               "confidence": "low-medium", "note": "Wiki gives 8 Rimward / 13 Trailward." },
+    "epsilonreticuli": { "coordinates": "0.0 Coreward / 13.5 Antispinward",   "source": "doc + wiki agree",  "confidence": "medium-high" },
+    "tanaka":          { "coordinates": "18.5 Rimward / 15.0 Antispinward",   "source": "doc (NN3346)",      "confidence": "low", "note": "Wiki gives 16.5 Rimward / 14.5 Trailward." },
+    "achilles":        { "coordinates": "16.5 Rimward / 10.0 Antispinward",   "source": "doc (G-435)",       "confidence": "low", "note": "Wiki gives 18.5 Rimward / 9.5 Trailward." },
+    "hr2429":          { "coordinates": "12.5 Rimward / 14.5 Antispinward",   "source": "doc (Byal Station)", "confidence": "medium" },
+    "anchorpoint":     { "coordinates": "6.5 Rimward / 6.0 Antispinward",     "source": "doc + wiki agree (Anchorpoint II, GJ2066)", "confidence": "medium-high" },
+    "suttersworld":    { "coordinates": "14.0 Rimward / 2.0 Antispinward",    "source": "doc (111 Tauri)",   "confidence": "medium" },
+
+    "koi610":  { "coordinates": "11.4 Coreward / 33.3 Spinward", "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi784":  { "coordinates": "4.6 Coreward / 36.8 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi2650": { "coordinates": "7.9 Coreward / 36.8 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi947":  { "coordinates": "7.1 Coreward / 34.9 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi1938": { "coordinates": "6.5 Coreward / 35.7 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi1430": { "coordinates": "7.8 Coreward / 38.4 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi2770": { "coordinates": "6.5 Coreward / 37.4 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low", "note": "The doc also lists KOI-2770 (Izvinte Outpost) at 1.5, 8.5; treated as a different or erroneous record." },
+    "koi723":  { "coordinates": "7.3 Coreward / 34.4 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi1739": { "coordinates": "11.1 Coreward / 41.4 Spinward", "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi2469": { "coordinates": "6.5 Coreward / 38.2 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi1404": { "coordinates": "9.6 Coreward / 38.3 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi2290": { "coordinates": "4.0 Coreward / 37.7 Spinward",  "source": "doc, BBW pp.110-117; axes swapped per forum", "confidence": "low" },
+    "koi1686": { "coordinates": "8.7 Coreward / 35.7 Spinward",  "source": "doc (marked Unverified); axes swapped per forum", "confidence": "very low" },
+    "koi1361": { "coordinates": "8.5 Coreward / 34.5 Spinward",  "source": "doc (marked Unverified); axes swapped per forum", "confidence": "very low" },
+    "koi323":  { "coordinates": "9.1 Coreward / 35.1 Spinward",  "source": "doc (marked Unverified); axes swapped per forum", "confidence": "very low" },
+    "koi2418": { "coordinates": "5.8 Coreward / 35.9 Spinward",  "source": "doc (marked Unverified); axes swapped per forum", "confidence": "very low" },
+    "koi2020": { "coordinates": "7.2 Coreward / 36.6 Spinward",  "source": "doc + BBW printed '36.6 Coreward, 7.2 Spinward'; axes swapped per forum", "confidence": "low" }
+  }
+}

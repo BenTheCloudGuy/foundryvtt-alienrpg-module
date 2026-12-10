@@ -11,6 +11,7 @@ import { registerSettings } from './settings.mjs';
 import { TerminalSFX } from './terminal-sounds.mjs';
 import { SHIP_PROFILES, getAvailableProfiles } from './ship-profiles.mjs';
 import { NAV_CHART, drawNavStarChart, drawPlanetImage } from './nav-chart.mjs';
+import { openTabletMode } from './tablet.mjs';
 
 /* ──────────────────────────────────────────────────────────────────
    Module Initialization
@@ -19,11 +20,204 @@ import { NAV_CHART, drawNavStarChart, drawPlanetImage } from './nav-chart.mjs';
 let terminalApp = null;
 let shipStatus = null;
 
+/* ──────────────────────────────────────────────────────────────────
+   Player login: character-sheet kiosk
+   A player who has a character assigned gets ONLY that character's sheet,
+   full screen, with the scene canvas switched off (core.noCanvas) so no
+   scene, texture or token is loaded. Users with no character (the shared
+   ship-terminal login) keep the full-screen terminal.
+   ────────────────────────────────────────────────────────────────── */
+
+const KIOSK_FLAG = 'wy-terminal.kioskNoCanvas';
+let kioskCharacterId = null;
+let userMode = 'gm';
+
+/**
+ * Runs at init, before Foundry starts the canvas. The user's mode comes from the user flag
+ * `wy-terminal.mode` written when the world was built:
+ *   sheet  own character sheet only, full screen, canvas off
+ *   game   shared MU/TH/UR terminal and maps, canvas on
+ *   tablet GM touch interface, canvas off
+ *   gm     normal Foundry UI
+ * A user with no flag keeps the old rule: a player with a character is `sheet`, any other player is `game`.
+ * noCanvas is a per-browser setting, so a browser that was a kiosk and is now another mode gets its canvas back.
+ */
+function _prepareCharacterKiosk() {
+  const me = game.data?.users?.find(u => u._id === game.userId);
+  const isPlayer = !!me && me.role < CONST.USER_ROLES.ASSISTANT;
+  const flagMode = me?.flags?.['wy-terminal']?.mode;
+  userMode = flagMode || (!isPlayer ? 'gm' : (me?.character ? 'sheet' : 'game'));
+  // A sheet login with no character linked yet falls back to the terminal.
+  if (userMode === 'sheet' && !me?.character) userMode = 'game';
+  kioskCharacterId = userMode === 'sheet' ? me.character : null;
+  const noCanvas = userMode === 'sheet' || userMode === 'tablet';
+  try {
+    if (noCanvas) {
+      if (!game.settings.get('core', 'noCanvas')) game.settings.set('core', 'noCanvas', true);
+      window.localStorage.setItem(KIOSK_FLAG, '1');
+    } else if (window.localStorage.getItem(KIOSK_FLAG)) {
+      game.settings.set('core', 'noCanvas', false);
+      window.localStorage.removeItem(KIOSK_FLAG);
+    }
+  } catch (e) {
+    console.warn('WY-Terminal | Could not switch the canvas setting for this login mode:', e);
+  }
+}
+
+/** Show only the player's character sheet, full screen, and keep it open. */
+function _enableCharacterKiosk(actor) {
+  const style = document.createElement('style');
+  style.id = 'wy-character-kiosk';
+  style.textContent = `
+    body.wy-character-kiosk { background: #0a0a0a !important; overflow: hidden !important; }
+    body.wy-character-kiosk #sidebar,
+    body.wy-character-kiosk #hotbar,
+    body.wy-character-kiosk #navigation,
+    body.wy-character-kiosk #scene-navigation,
+    body.wy-character-kiosk #scene-controls,
+    body.wy-character-kiosk #controls,
+    body.wy-character-kiosk #players,
+    body.wy-character-kiosk #logo,
+    body.wy-character-kiosk #pause,
+    body.wy-character-kiosk #camera-views,
+    body.wy-character-kiosk #ui-left,
+    body.wy-character-kiosk #ui-top,
+    body.wy-character-kiosk #ui-bottom,
+    body.wy-character-kiosk #board,
+    body.wy-character-kiosk canvas#board {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(style);
+  document.body.classList.add('wy-character-kiosk');
+
+  const fit = () => {
+    try {
+      actor.sheet?.setPosition?.({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
+    } catch (_) { /* sheet not ready */ }
+  };
+  const show = async () => {
+    if (!actor.sheet) return;
+    if (!actor.sheet.rendered) await actor.sheet.render({ force: true });
+    fit();
+  };
+  window.addEventListener('resize', fit);
+  show();
+  // A player cannot dismiss their own sheet: bring it back if it is closed.
+  setInterval(() => { if (!actor.sheet?.rendered) show(); }, 2000);
+}
+
+let _scenario;
+/** The scenario file shipped with this world (scenario.json at the module root), or null. */
+async function loadScenario() {
+  if (_scenario !== undefined) return _scenario;
+  try {
+    const res = await fetch('modules/wy-terminal/scenario.json', { cache: 'no-store' });
+    _scenario = res.ok ? await res.json() : null;
+  } catch (_) {
+    _scenario = null;
+  }
+  return _scenario;
+}
+
+/**
+ * Give each scenario pregen its own login: user.character, OWNER permission and a linked token.
+ * Runs on every GM load and only writes what differs, so it also repairs an edited world.
+ */
+async function autoLinkPregens() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return 0;
+  const scenario = await loadScenario();
+  let linked = 0;
+  for (const { actor: actorName, user: userName } of scenario?.pregens || []) {
+    const actor = game.actors.getName(actorName);
+    const user = game.users.getName(userName);
+    if (!actor || !user) { console.warn(`WY-Terminal | Pregen link skipped: ${userName} -> ${actorName} (not found)`); continue; }
+    if (actor.ownership?.[user.id] !== CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER || !actor.prototypeToken?.actorLink) {
+      await actor.update({
+        [`ownership.${user.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER,
+        'prototypeToken.actorLink': true,
+        'prototypeToken.name': actor.name,
+      });
+      linked++;
+    }
+    if (user.character?.id !== actor.id) { await user.update({ character: actor.id }); linked++; }
+  }
+  if (linked) console.log(`WY-Terminal | Linked ${linked} pregen setting(s).`);
+  return linked;
+}
+
+/**
+ * After the adventures are in the world, pull the planet-system items' coordinates into the
+ * STAR SYSTEMS database and rebuild the SYSTEM actors so the NAV chart can plot them.
+ * Runs once (`starDataImported`); only the active GM runs it.
+ */
+async function autoImportStarData() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return false;
+  if (!game.settings.get('wy-terminal', 'autoImportAdventures')) return false;
+  if (game.settings.get('wy-terminal', 'starDataImported')) return false;
+  if (!game.items.some(i => i.type === 'planet-system')) return false;
+  await importItemsToStarDB({ skipConfirm: true });
+  await buildSystemActorsFromStarDB({ skipConfirm: true });
+  await game.settings.set('wy-terminal', 'starDataImported', true);
+  return true;
+}
+
+/**
+ * The Alien system imports its own content (tables, items, macros) on a GM's
+ * first load and then sets `alienrpg.imported`. Let that finish before importing
+ * anything else so the two imports never run at once.
+ */
+async function _waitForSystemSetup(timeoutMs = 240000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      if (game.settings.get('alienrpg', 'imported')) return;
+    } catch (_) {
+      return; // not the Alien system, nothing to wait for
+    }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  console.warn('WY-Terminal | Timed out waiting for the Alien system first-run import; continuing.');
+}
+
+/**
+ * First GM load: import the Starter Set adventure (actors, items, scenes,
+ * journals, tables) so all its data is in the world without a manual import.
+ * Runs once per adventure pack; only the active GM runs it; the
+ * `autoImportAdventures` world setting turns it off.
+ */
+async function autoImportAdventures() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return false;
+  if (!game.settings.get('wy-terminal', 'autoImportAdventures')) return false;
+
+  const done = new Set(game.settings.get('wy-terminal', 'importedAdventurePacks') || []);
+  const scenario = await loadScenario();
+  const wanted = scenario?.adventures || ['alienrpg-starterset.alien-rpg-starter-set', 'alienrpg-bbw.alien-evolved-building-better-worlds'];
+  const packs = wanted.map(id => game.packs.get(id)).filter(p => p && p.metadata.type === 'Adventure' && !done.has(p.collection));
+  if (!packs.length) return false;
+
+  ui.notifications.info('WY-Terminal: importing the Starter Set adventure. This takes a moment.');
+  for (const pack of packs) {
+    const adventures = await pack.getDocuments();
+    for (const adventure of adventures) {
+      console.log(`WY-Terminal | Importing adventure "${adventure.name}" from ${pack.collection}`);
+      await adventure.import({ dialog: false });
+    }
+    done.add(pack.collection);
+    await game.settings.set('wy-terminal', 'importedAdventurePacks', [...done]);
+  }
+  ui.notifications.info('WY-Terminal: Starter Set adventure imported.');
+  return true;
+}
+
 Hooks.once('init', () => {
   console.log('WY-Terminal | Initializing Weyland-Yutani Ship Terminal');
 
   // Register module settings
   registerSettings();
+
+  // Players with a character: switch the canvas off before it starts.
+  _prepareCharacterKiosk();
 
   // Register Handlebars helpers needed for the terminal
   _registerHandlebarsHelpers();
@@ -65,10 +259,14 @@ Hooks.once('ready', () => {
     } catch (e) { /* settings not yet registered */ }
   }
 
-  // Players ALWAYS get full-screen terminal display mode
-  // GM gets normal Foundry UI with terminal as a pop-out
-  const isTerminalDisplay = !game.user.isGM;
-  console.log(`WY-Terminal | Display mode: ${isTerminalDisplay ? 'TERMINAL (full-screen)' : 'GM (normal)'}`);
+  // A player with an assigned character gets ONLY that character's sheet (no canvas).
+  // A player with no character (the shared ship-terminal login) gets the full-screen terminal.
+  // The GM gets the normal Foundry UI with the terminal as a pop-out.
+  const kioskActor = (!game.user.isGM && kioskCharacterId) ? game.actors.get(kioskCharacterId) : null;
+  const isCharacterKiosk = !!kioskActor;
+  const isTabletMode = !game.user.isGM && userMode === 'tablet';
+  const isTerminalDisplay = !game.user.isGM && !isCharacterKiosk && !isTabletMode;
+  console.log(`WY-Terminal | Display mode: ${isCharacterKiosk ? 'CHARACTER SHEET (full-screen)' : isTabletMode ? 'TABLET (full-screen)' : isTerminalDisplay ? 'TERMINAL (full-screen)' : 'GM (normal)'}`);
 
   // Expose to global scope for macros / debugging
   game.wyTerminal = {
@@ -95,7 +293,24 @@ Hooks.once('ready', () => {
     unlockAllDoors: () => terminalApp?._setShipDoors(false),
     MuthurEngine,
     isTerminalDisplay,
+    isCharacterKiosk,
+    isTabletMode,
+    userMode,
   };
+
+  // Character-sheet kiosk: only the player's own sheet, full screen.
+  if (isCharacterKiosk) {
+    console.log(`WY-Terminal | Character kiosk — ${kioskActor.name}`);
+    _enableCharacterKiosk(kioskActor);
+    return;
+  }
+
+  // Tablet login: the GM touch interface, no canvas.
+  if (isTabletMode) {
+    console.log('WY-Terminal | Tablet mode');
+    openTabletMode();
+    return;
+  }
 
   // Player clients: hide ALL Foundry UI chrome and go full-screen
   if (isTerminalDisplay) {
@@ -110,9 +325,13 @@ Hooks.once('ready', () => {
   // GM: resume driving the ship if a NAV course is already in progress.
   if (game.user.isGM) {
     try { terminalApp?._startNavCourseTicker?.(); } catch (e) { /* nav not ready */ }
-    // First load: create + configure the NAV scene when missing, then plot/refresh
-    // SYSTEM tokens on it (fit to the map), so the GM never has to open settings.
+    // First load: import the Starter Set adventure, then create + configure the NAV scene
+    // when missing and plot/refresh SYSTEM tokens on it, so the GM never has to do it by hand.
     (async () => {
+      try { await _waitForSystemSetup(); } catch (e) { /* carry on */ }
+      try { await autoImportAdventures(); } catch (e) { console.warn('WY-Terminal | Adventure auto-import failed:', e); }
+      try { await autoLinkPregens(); } catch (e) { console.warn('WY-Terminal | Pregen linking failed:', e); }
+      try { await autoImportStarData(); } catch (e) { console.warn('WY-Terminal | Star data import failed:', e); }
       try { await autoSetupNavScene(); } catch (e) { console.warn('WY-Terminal | NAV auto-setup failed:', e); }
       try { await plotNavSystems({ auto: true }); } catch (e) { /* nav scene not ready */ }
     })();
@@ -554,6 +773,13 @@ async function setupNavScene({ silent = false, mapSrc = null } = {}) {
   }
 }
 
+/** The coordinate string to plot for a star-database entry: printed coordinates win; a sourced map position is the fallback. */
+function _navCoordString(entry) {
+  if (!entry) return '';
+  const printed = String(entry.coordinates || '');
+  return /\d/.test(printed) ? printed : (entry.mapCoordinates || printed);
+}
+
 /** Parse a Middle Heavens coordinate string into {spinward, coreward}, or null. */
 function _parseNavCoord(str) {
   if (!str || /classified/i.test(str)) return null;
@@ -612,7 +838,7 @@ async function plotNavSystems({ auto = false } = {}) {
     const starId = a.getFlag('wy-terminal', 'starDbId') || a.getFlag('wy-terminal', 'systemSourceId');
     let entry = starId ? starDb.find(s => s.id === starId) : null;
     if (!entry) entry = starDb.find(s => (s.name || '').toUpperCase() === (a.name || '').toUpperCase());
-    return entry?.coordinates || '';
+    return _navCoordString(entry);
   };
 
   const plots = [];
@@ -799,7 +1025,13 @@ async function importItemsToStarDB({ skipConfirm = false } = {}) {
   overrides.modified ??= {};
   overrides.deleted ??= [];
 
-  let added = 0, updated = 0;
+  let added = 0, updated = 0, merged = 0;
+  // A planet-system item for a system the database already has fills in that system's coordinates
+  // instead of adding a duplicate; only systems the database does not have are added.
+  const _key = (n) => String(n || '').toLowerCase().replace(/\bsystem\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  try { await terminalApp?._loadStarSystemsData?.(); } catch (_) { /* use the cache */ }
+  const known = new Map((terminalApp?._starSystemsCache?.systems || []).map(s => [_key(s.name), s]));
+  const _hasCoord = (c) => /\d/.test(String(c || ''));
   for (const it of items) {
     const sysd = it.system || {};
     const h = sysd.header || {};
@@ -819,6 +1051,14 @@ async function importItemsToStarDB({ skipConfirm = false } = {}) {
       description: _composeItemDescription(h, d, miscDesc),
       bodies: [],
     };
+    const existing = known.get(_key(entry.name)) || known.get(_key(it.name));
+    if (existing && existing.id !== id) {
+      if (!_hasCoord(existing.coordinates) && _hasCoord(entry.coordinates)) {
+        overrides.modified[existing.id] = { ...(overrides.modified[existing.id] || {}), coordinates: entry.coordinates };
+        merged++;
+      }
+      continue;
+    }
     const idx = overrides.added.findIndex(e => e.id === id);
     if (idx >= 0) { overrides.added[idx] = entry; updated++; }
     else { overrides.added.push(entry); added++; }
@@ -829,8 +1069,8 @@ async function importItemsToStarDB({ skipConfirm = false } = {}) {
     await terminalApp?._loadStarSystemsData?.();
     try { terminalApp?._broadcastSocket?.('refreshView', { view: 'starsystems' }); } catch (_) { /* noop */ }
     if (terminalApp?.rendered && terminalApp.activeView === 'starsystems') terminalApp._renderView('starsystems');
-    ui.notifications.info(`WY-Terminal: Imported ${added} new + ${updated} updated system(s) into the STAR SYSTEMS DB. Now run BUILD SYSTEM ACTORS.`);
-    console.log(`WY-Terminal | importItemsToStarDB: +${added}, ~${updated}.`);
+    ui.notifications.info(`WY-Terminal: Imported ${added} new + ${updated} updated system(s), filled coordinates on ${merged} existing one(s). Now run BUILD SYSTEM ACTORS.`);
+    console.log(`WY-Terminal | importItemsToStarDB: +${added}, ~${updated}, coordinates merged into ${merged}.`);
   } catch (e) {
     console.error('WY-Terminal | importItemsToStarDB failed:', e);
     ui.notifications.error(`WY-Terminal: Could not import systems — ${e?.message || e}. Check console.`);
@@ -893,7 +1133,7 @@ async function buildSystemActorsFromStarDB({ skipConfirm = false } = {}) {
   const updates = [];
   let noCoord = 0;
   for (const s of systems) {
-    const coord = _parseNavCoord(s.coordinates);
+    const coord = _parseNavCoord(_navCoordString(s));
     if (!coord) noCoord++;
     const name = String(s.name || 'UNKNOWN SYSTEM').toUpperCase();
     const wyFlags = {

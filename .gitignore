@@ -30,6 +30,13 @@ foundryvtt.ini
 *.env
 options.json
 
+# Local dev environment (dev/local/dev.sh): server data, kept on local disk
+dev/local/data/
+dev/local/cache/
+
 # Container image build: licensed Free League content provisioned by CI.
 # Never commit; the image built from it belongs only in a private registry.
 .image-content/
+
+# Selected scenario for the local dev environment (dev/local/dev.sh copies scenarios/<name>.json here)
+/scenario.json

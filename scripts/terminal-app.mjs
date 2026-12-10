@@ -1194,6 +1194,23 @@ export class WYTerminalApp extends Application {
       if (overrides.added?.length) {
         systems = systems.concat(overrides.added);
       }
+      // Sourced map positions for systems whose printed coordinates are CLASSIFIED (see the file's
+      // _sources). Printed coordinates, including ones imported from BBW, always win; the displayed
+      // COORDINATES text is left as it is.
+      try {
+        const mapResp = await fetch('modules/wy-terminal/muthur/starsystem-map-coordinates.json');
+        if (mapResp.ok) {
+          const mapData = (await mapResp.json()).systems || {};
+          systems = systems.map(s => (/\d/.test(String(s.coordinates || '')) || !mapData[s.id])
+            ? s
+            : {
+              ...s,
+              mapCoordinates: mapData[s.id].coordinates,
+              mapCoordinatesSource: mapData[s.id].source,
+              mapCoordinatesConfidence: mapData[s.id].confidence,
+            });
+        }
+      } catch (_) { /* the file is optional */ }
       this._starSystemsCache = { ...base, systems };
     } catch (err) {
       console.error('WY-Terminal | Failed to load star systems database:', err);

@@ -40,6 +40,10 @@ ARG FOUNDRY_VERSION=14
 
 FROM felddy/foundryvtt:${FOUNDRY_VERSION}
 
+# The scenario's world id (scenarios/<containerName>.json); the world the container launches.
+ARG WORLD_ID=alienrpg-cog
+ARG SCENARIO_TITLE="FoundryVTT + Alien RPG"
+
 LABEL org.opencontainers.image.title="FoundryVTT + Alien RPG" \
       org.opencontainers.image.description="FoundryVTT with the Alien RPG system, Weyland-Yutani Ship Terminal module and the owner's purchased Alien RPG content pre-installed, auto-launching an Alien RPG world. Contains licensed content: private registry only." \
       org.opencontainers.image.source="https://github.com/BenTheCloudGuy/foundryvtt-alienrpg-module" \
@@ -63,6 +67,6 @@ COPY --chown=node:node docker/patches/ /opt/alienrpg/patches/
 #   FOUNDRY_ACCEPT_EULA  – accept the Foundry EULA for the licence owner through the
 #                          API at start-up (set to false to accept in the browser)
 ENV CONTAINER_PATCHES=/opt/alienrpg/patches \
-    FOUNDRY_WORLD=alienrpg-cog \
+    FOUNDRY_WORLD=${WORLD_ID} \
     FOUNDRY_TELEMETRY=false \
     FOUNDRY_ACCEPT_EULA=true

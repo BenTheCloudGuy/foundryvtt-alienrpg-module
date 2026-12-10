@@ -1,53 +1,33 @@
 {
-  "name": "FoundryVTT Module Dev (wy-terminal)",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20",
+  "name": "Alien RPG scenario containers (Docker-in-Docker)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22",
 
-  // Publish FoundryVTT's port via Docker (-p flag) so it binds to 0.0.0.0
-  // on the host, making it reachable from remote systems on the network.
-  // "forwardPorts" alone binds to 127.0.0.1 (localhost only).
-  "appPort": ["30000:30000"],
+  // Docker-in-Docker: the scenario containers run inside this dev container, so a build or a Foundry
+  // server never touches the host's Docker. dev/local/dev.sh bind-mounts the workspace into them.
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
 
-  // Keep forwardPorts for VS Code UI integration (Ports panel, notifications)
-  // and Codespaces public URL forwarding.
-  "forwardPorts": [30000],
+  // The local Foundry dev server (dev/local/dev.sh, DEV_PORT default 30005).
+  "forwardPorts": [30005],
   "portsAttributes": {
-    "30000": {
-      "label": "FoundryVTT",
-      "onAutoForward": "notify",
-      "visibility": "public"
-    }
+    "30005": { "label": "Foundry (dev)", "onAutoForward": "notify" }
   },
 
-  // Pass secrets into the container.
-  // In Codespaces these resolve from Codespaces Secrets automatically.
-  // Locally (Docker), set them as Windows User environment variables first:
+  // Credentials come from your environment or Codespaces secrets; dev.sh also reads Key Vault when az is logged in.
   "remoteEnv": {
-    "FOUNDRY_USERNAME":    "${localEnv:FOUNDRY_USERNAME}",
-    "FOUNDRY_PASSWORD":    "${localEnv:FOUNDRY_PASSWORD}",
+    "FOUNDRY_USERNAME": "${localEnv:FOUNDRY_USERNAME}",
+    "FOUNDRY_PASSWORD": "${localEnv:FOUNDRY_PASSWORD}",
     "FOUNDRY_LICENSE_KEY": "${localEnv:FOUNDRY_LICENSE_KEY}",
-    "FOUNDRY_BUILD":       "${localEnv:FOUNDRY_BUILD}",
-    "OPENAI_API_KEY":      "${localEnv:OPENAI_API_KEY}",
-    "SSH_AUTH_SOCK":       "/ssh-agent"
+    "FOUNDRY_ADMIN_KEY": "${localEnv:FOUNDRY_ADMIN_KEY}"
   },
 
-  // Mount the host's SSH agent socket into the container for Git operations.
-  "mounts": [
-    "source=${env:SSH_AUTH_SOCK},target=/ssh-agent,type=bind"
-  ],
-
-  // Install Node dependencies after the container is created.
-  "postCreateCommand": "npm install",
-
-  // Download & launch FoundryVTT using Codespaces secrets:
-  //   FOUNDRY_USERNAME, FOUNDRY_PASSWORD, FOUNDRY_LICENSE_KEY, FOUNDRY_BUILD
-  "postStartCommand": "bash .devcontainer/setup-foundry.sh",
+  "postCreateCommand": "sudo apt-get update -qq && sudo apt-get install -y -qq jq shellcheck curl && npm install --no-save --no-audit --no-fund playwright-core",
 
   "customizations": {
     "vscode": {
-      "extensions": [
-        "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode"
-      ]
+      "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "ms-azuretools.vscode-docker"]
     }
   }
 }
