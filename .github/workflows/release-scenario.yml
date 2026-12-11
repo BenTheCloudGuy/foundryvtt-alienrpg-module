@@ -1,7 +1,7 @@
 # Build one scenario container (FoundryVTT + Alien RPG with the scenario's purchased content imported
 # and ready) and push it to the private Harbor registry.
 #
-# Run it on a release branch whose name is the container name (foundry-alienrpg-cotg, -dow, -hod):
+# Run it on a release branch whose name is the container name (foundry-alienrpg-cotg, -dow, -hod, -hld, -ns):
 # the branch name selects scenarios/<containerName>.json, which sets the world, the content modules,
 # the users and the version. The image is registry.mitchell-family.com/foundry/<containerName>:<version>.
 #

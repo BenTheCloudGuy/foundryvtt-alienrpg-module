@@ -1,7 +1,8 @@
 # Container images
 
-One image per scenario: `foundry-alienrpg-cotg` (Chariot of the Gods), `foundry-alienrpg-dow` (Destroyer of Worlds)
-and `foundry-alienrpg-hod` (Heart of Darkness). Each is FoundryVTT (felddy base) with the Alien RPG system, the
+One image per scenario: `foundry-alienrpg-cotg` (Chariot of the Gods), `foundry-alienrpg-dow` (Destroyer of Worlds),
+`foundry-alienrpg-hod` (Heart of Darkness), `foundry-alienrpg-hld` (Hope's Last Day) and `foundry-alienrpg-ns`
+(Novgorod Station). Each is FoundryVTT (felddy base) with the Alien RPG system, the
 `wy-terminal` module, the scenario's purchased Free League modules imported, and a ready world. The scenario's
 modules, pregens and accounts are in `scenarios/<containerName>.json` (see `docs/scenarios.md`).
 

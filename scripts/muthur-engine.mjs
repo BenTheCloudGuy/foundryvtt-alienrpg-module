@@ -42,6 +42,10 @@ const PLUGIN_REGISTRY = {
     label: 'Fort Nebraska',
     headerName: 'A.P.O.L.L.O.',
   },
+  dow: { name: 'dow', label: 'Destroyer of Worlds', headerName: 'MU/TH/UR 6000' },
+  hod: { name: 'hod', label: 'Heart of Darkness', headerName: 'MU/TH/UR 6000' },
+  hld: { name: 'hld', label: "Hope's Last Day", headerName: 'MU/TH/UR 6000' },
+  novgorod: { name: 'novgorod', label: 'Novgorod Station', headerName: 'MU/TH/UR 6000' },
 };
 
 export class MuthurEngine {

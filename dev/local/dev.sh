@@ -10,7 +10,7 @@
 #          foundry-license-key, AdminPassword) when unset and az is logged in.
 #          DEV_PORT (default 30005), DEV_BIND (default 0.0.0.0, use 127.0.0.1 to keep it local),
 #          DEV_DATA (default dev/local/data), DEV_NAME (default alienrpg-dev), FOUNDRY_VERSION (default 14)
-# Usage:   [SCENARIO=foundry-alienrpg-cotg|-dow|-hod] dev/local/dev.sh up | init | restart | down | logs | status | shell | sync-packs | reset-world | reset
+# Usage:   [SCENARIO=foundry-alienrpg-cotg|-dow|-hod|-hld|-ns] dev/local/dev.sh up | init | restart | down | logs | status | shell | sync-packs | reset-world | reset
 #
 #   up          start the server (first run downloads Foundry once into the data dir's cache)
 #   init        one time: sign the licence, install the Alien system and Starter Set, create and

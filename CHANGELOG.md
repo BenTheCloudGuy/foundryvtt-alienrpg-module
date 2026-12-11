@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Hope's Last Day and Novgorod Station as their own scenarios
+
+- The Core Rulebook adventure bundles two other scenarios. Each container now keeps only its own: the scenario file's `removeFolders` lists Actor, Scene and Journal folders that the first GM load deletes (with their contents). Items are never removed. It also converges a world imported before the list existed.
+- New containers `foundry-alienrpg-hld` (Hope's Last Day, its five pregens) and `foundry-alienrpg-ns` (Novgorod Station, no pregens: the Core pack ships only its NPCs). Both import the Core Rulebook and Building Better Worlds.
+- `foundry-alienrpg-cotg`, `-dow` and `-hod` are 1.0.1 in their scenario files (not yet released).
+- MU/TH/UR plugins `hld` and `novgorod` (neutral skeletons); `dow` and `hod` are now registered so they appear in the plugin setting.
+
 ## v1.3.0 — 2026-12-10
 
 ### Scenario containers (cloudgeeklabs/homenetwork#287)

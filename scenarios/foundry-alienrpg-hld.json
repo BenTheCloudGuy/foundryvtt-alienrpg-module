@@ -1,0 +1,51 @@
+{
+  "containerName": "foundry-alienrpg-hld",
+  "version": "1.0.0",
+  "foundry": 14,
+  "title": "ALIEN RPG - Hope's Last Day",
+  "world": {
+    "id": "alienrpg-hld",
+    "title": "ALIEN RPG - Hope's Last Day"
+  },
+  "modules": [
+    "alienrpg-corerules",
+    "alienrpg-bbw"
+  ],
+  "adventures": [
+    "alienrpg-corerules.alien-rpg-core-rules",
+    "alienrpg-bbw.alien-evolved-building-better-worlds"
+  ],
+  "importModuleCrew": false,
+  "removeFolders": [
+    "Novgorod NPCs",
+    "Alien RPG Novgorod Station"
+  ],
+  "pregens": [
+    {
+      "actor": "Hannah Singleton",
+      "user": "SINGLETON"
+    },
+    {
+      "actor": "Holroyd",
+      "user": "HOLROYD"
+    },
+    {
+      "actor": "Janice Macwhirr",
+      "user": "MACWHIRR"
+    },
+    {
+      "actor": "Morgan Hirsch",
+      "user": "HIRSCH"
+    },
+    {
+      "actor": "Sonny Sigg",
+      "user": "SIGG"
+    }
+  ],
+  "muthurPlugin": "hld",
+  "navMap": "modules/alienrpg-starterset/maps/stars-of-the-middle-heavens.webp",
+  "settings": {
+    "missionName": "HOPE'S LAST DAY",
+    "muthurPlugin": "hld"
+  }
+}

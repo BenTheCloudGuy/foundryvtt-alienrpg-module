@@ -308,6 +308,10 @@ export function registerSettings() {
       cronus: 'USCSS Cronus',
       cronus_life_support: 'USCSS Cronus (Life Support)',
       fort_nebraska: 'Fort Nebraska',
+      dow: 'Destroyer of Worlds',
+      hod: 'Heart of Darkness',
+      hld: "Hope's Last Day",
+      novgorod: 'Novgorod Station',
     },
   });
 

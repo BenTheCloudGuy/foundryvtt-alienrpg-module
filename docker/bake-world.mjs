@@ -55,7 +55,8 @@ try {
     const allAdventures = (sc.adventures || []).every((id) => done.includes(id));
     const linked = (sc.pregens || []).every((p) => game.users.getName(p.user)?.character?.name === p.actor);
     const nav = game.scenes.find((s) => s.name === "NAV");
-    return game.settings.get("alienrpg", "imported") === true && allAdventures && linked
+    const removed = !game.folders.some((f) => (sc.removeFolders || []).includes(f.name));
+    return game.settings.get("alienrpg", "imported") === true && allAdventures && removed && linked
       && game.settings.get("wy-terminal", "starDataImported") && !!nav && nav.tokens.size > 0;
   }, scenario, { timeout: TIMEOUT, polling: 2000 });
   await page.waitForTimeout(8000);

@@ -1,0 +1,31 @@
+{
+  "containerName": "foundry-alienrpg-ns",
+  "version": "1.0.0",
+  "foundry": 14,
+  "title": "ALIEN RPG - Novgorod Station",
+  "world": {
+    "id": "alienrpg-ns",
+    "title": "ALIEN RPG - Novgorod Station"
+  },
+  "modules": [
+    "alienrpg-corerules",
+    "alienrpg-bbw"
+  ],
+  "adventures": [
+    "alienrpg-corerules.alien-rpg-core-rules",
+    "alienrpg-bbw.alien-evolved-building-better-worlds"
+  ],
+  "importModuleCrew": false,
+  "removeFolders": [
+    "Hope's Last Day - Actors",
+    "Hope's Last Day - Scenario",
+    "Alien RPG Hope's Last Day - Maps"
+  ],
+  "pregens": [],
+  "muthurPlugin": "novgorod",
+  "navMap": "modules/alienrpg-starterset/maps/stars-of-the-middle-heavens.webp",
+  "settings": {
+    "missionName": "NOVGOROD STATION",
+    "muthurPlugin": "novgorod"
+  }
+}

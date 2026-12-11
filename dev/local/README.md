@@ -7,7 +7,7 @@ disk in `dev/local/data/` (git-ignored) and the working tree is mounted straight
 
 ## First time
 
-Pick a scenario with `SCENARIO=foundry-alienrpg-cotg` (or `-dow`, `-hod`); each gets its own data folder `dev/local/data/<scenario>` and shares one Foundry download cache. Without `SCENARIO` the original Chariot of the Gods world in `dev/local/data` is used.
+Pick a scenario with `SCENARIO=foundry-alienrpg-cotg` (or `-dow`, `-hod`, `-hld`, `-ns`); each gets its own data folder `dev/local/data/<scenario>` and shares one Foundry download cache. Without `SCENARIO` the original Chariot of the Gods world in `dev/local/data` is used.
 
 ```bash
 SCENARIO=foundry-alienrpg-dow dev/local/dev.sh up      # start the server; the first run downloads Foundry into dev/local/data/container_cache

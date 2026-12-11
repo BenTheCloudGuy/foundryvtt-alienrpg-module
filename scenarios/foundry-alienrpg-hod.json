@@ -1,6 +1,6 @@
 {
   "containerName": "foundry-alienrpg-hod",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "foundry": 14,
   "title": "ALIEN RPG - Heart of Darkness",
   "world": {
@@ -18,6 +18,13 @@
     "alienrpg-bbw.alien-evolved-building-better-worlds"
   ],
   "importModuleCrew": false,
+  "removeFolders": [
+    "Hope's Last Day - Actors",
+    "Hope's Last Day - Scenario",
+    "Alien RPG Hope's Last Day - Maps",
+    "Novgorod NPCs",
+    "Alien RPG Novgorod Station"
+  ],
   "pregens": [
     {
       "actor": "Captain Aloÿsia Lugar III",

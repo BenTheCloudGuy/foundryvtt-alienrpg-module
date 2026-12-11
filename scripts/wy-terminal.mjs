@@ -121,6 +121,26 @@ async function loadScenario() {
 }
 
 /**
+ * Delete the folders named in the scenario's `removeFolders` (with their subfolders and contents).
+ * The Core Rulebook adventure bundles Hope's Last Day and Novgorod Station; each container keeps
+ * only its own. Only Actor, Scene and JournalEntry folders are touched, never Items. It is a cheap
+ * lookup when nothing matches, so it also converges a world imported before the list existed.
+ */
+async function autoRemoveScenarioFolders() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return 0;
+  const names = new Set((await loadScenario())?.removeFolders || []);
+  if (!names.size) return 0;
+  const types = new Set(['Actor', 'Scene', 'JournalEntry']);
+  const targets = game.folders.filter(f => names.has(f.name) && types.has(f.type));
+  for (const folder of targets) {
+    if (!game.folders.has(folder.id)) continue; // already removed with its parent
+    console.log(`WY-Terminal | Removing folder "${folder.name}" (${folder.type}) and its contents`);
+    await folder.delete({ deleteSubfolders: true, deleteContents: true });
+  }
+  return targets.length;
+}
+
+/**
  * Give each scenario pregen its own login: user.character, OWNER permission and a linked token.
  * Runs on every GM load and only writes what differs, so it also repairs an edited world.
  */
@@ -330,6 +350,7 @@ Hooks.once('ready', () => {
     (async () => {
       try { await _waitForSystemSetup(); } catch (e) { /* carry on */ }
       try { await autoImportAdventures(); } catch (e) { console.warn('WY-Terminal | Adventure auto-import failed:', e); }
+      try { await autoRemoveScenarioFolders(); } catch (e) { console.warn('WY-Terminal | Removing other scenarios failed:', e); }
       try { await autoLinkPregens(); } catch (e) { console.warn('WY-Terminal | Pregen linking failed:', e); }
       try { await autoImportStarData(); } catch (e) { console.warn('WY-Terminal | Star data import failed:', e); }
       try { await autoSetupNavScene(); } catch (e) { console.warn('WY-Terminal | NAV auto-setup failed:', e); }
